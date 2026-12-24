@@ -37,6 +37,7 @@ export const en = {
     syntheticBadge: 'Sample',
     limitReached: 'You have reached the most records this app can keep on one device.',
     saveFailed: 'Could not save. Please try again.',
+    showMore: (n: number) => `Show more (${n} not shown)`,
   },
   status: {
     paid: 'Paid',

@@ -5,14 +5,21 @@ import { newId } from '../../domain/ids';
 import { isLanguage, LANGUAGES, type Customer, type Language } from '../../domain/types';
 import { LIMITS } from '../../domain/validate';
 import { MESSAGES } from '../../i18n';
-import { ButtonLink, EmptyState, Field, Money, PageTitle } from '../components';
+import { ButtonLink, EmptyState, Field, Money, PagedList, PageTitle } from '../components';
 import { useApp } from '../context';
 import { href, navigate } from '../router';
 import { billSummaries } from '../selectors';
 
 export function Customers() {
   const { t, data } = useApp();
-  const summaries = billSummaries(data);
+  // One pass over the bills instead of one per customer.
+  const statsByCustomer = new Map<string, { bills: number; due: number }>();
+  for (const b of billSummaries(data)) {
+    const stats = statsByCustomer.get(b.customer.id) ?? { bills: 0, due: 0 };
+    stats.bills += 1;
+    if (b.status !== 'paid') stats.due += b.balance;
+    statsByCustomer.set(b.customer.id, stats);
+  }
   const customers = [...data.customers].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
@@ -26,10 +33,12 @@ export function Customers() {
       {customers.length === 0 ? (
         <EmptyState title={t.customers.emptyTitle} body={t.customers.emptyBody} />
       ) : (
-        <ul class="cards" aria-label={t.customers.title}>
-          {customers.map((c) => {
-            const bills = summaries.filter((b) => b.customer.id === c.id);
-            const due = bills.filter((b) => b.status !== 'paid').reduce((sum, b) => sum + b.balance, 0);
+        <PagedList
+          items={customers}
+          label={t.customers.title}
+          resetKey="customers"
+          render={(c) => {
+            const stats = statsByCustomer.get(c.id) ?? { bills: 0, due: 0 };
             return (
               <li key={c.id} class="card customer-row">
                 <div>
@@ -39,18 +48,18 @@ export function Customers() {
                   <p class="muted">
                     {c.phone ? formatMobile(c.phone) : ''}
                     {c.phone ? ' · ' : ''}
-                    {MESSAGES[c.language].languageName} · {t.customers.bills}: {bills.length}
+                    {MESSAGES[c.language].languageName} · {t.customers.bills}: {stats.bills}
                   </p>
                 </div>
                 <div class="bill-amounts">
                   <span class="muted small">{t.customers.outstanding}</span>
-                  <Money paise={due} class="amount-lg" />
+                  <Money paise={stats.due} class="amount-lg" />
                   <ButtonLink href={href.newBill(c.id)}>{t.invoices.newInvoice}</ButtonLink>
                 </div>
               </li>
             );
-          })}
-        </ul>
+          }}
+        />
       )}
     </div>
   );

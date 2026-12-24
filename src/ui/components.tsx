@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { encode } from 'uqr';
 import { formatDate, type IsoDate } from '../domain/dates';
 import { daysOverdue, paymentStatus } from '../domain/invoice';
@@ -125,5 +125,38 @@ export function ButtonLink({ href, children, variant = 'secondary', 'aria-label'
     <a href={href} class={`button button-${variant}`} aria-label={ariaLabel}>
       {children}
     </a>
+  );
+}
+
+/** Rows shown at first and added per "Show more" click in long lists. */
+export const PAGE_SIZE = 50;
+
+/**
+ * Renders the first rows of a long list and a button for the next page, so a
+ * shop with thousands of bills stays quick on a low-end phone.
+ */
+export function PagedList<T>({ items, label, render, resetKey }: { items: readonly T[]; label: string; render: (item: T) => ComponentChildren; resetKey: string }) {
+  const { t } = useApp();
+  const [state, setState] = useState({ key: resetKey, count: PAGE_SIZE });
+  // Any change of search or filter starts again from the first page, even when
+  // it returns to an earlier value. The derived count avoids a flash of rows.
+  useEffect(() => {
+    setState((prev) => (prev.key === resetKey ? prev : { key: resetKey, count: PAGE_SIZE }));
+  }, [resetKey]);
+  const count = state.key === resetKey ? state.count : PAGE_SIZE;
+  const hidden = Math.max(0, items.length - count);
+  return (
+    <>
+      <ul class="cards" aria-label={label}>
+        {items.slice(0, count).map(render)}
+      </ul>
+      {hidden > 0 && (
+        <div class="actions center-actions">
+          <button type="button" class="button button-secondary" onClick={() => setState({ key: resetKey, count: count + PAGE_SIZE })}>
+            {t.common.showMore(hidden)}
+          </button>
+        </div>
+      )}
+    </>
   );
 }

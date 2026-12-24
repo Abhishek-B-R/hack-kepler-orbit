@@ -786,6 +786,10 @@ textarea[aria-invalid='true'] {
   background: var(--surface);
 }
 
+.center-actions {
+  justify-content: center;
+}
+
 .empty .actions {
   justify-content: center;
 }

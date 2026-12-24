@@ -92,3 +92,38 @@ test('a backup file that is too large is refused without reading it', async ({ p
   await page.getByText('Restore from backup').setInputFiles(big);
   await expect(page.getByText('This file is not a valid Bahi backup.')).toBeVisible();
 });
+
+test('long lists show 50 rows at a time and a new search starts again', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const customers = Array.from({ length: 120 }, (_, i) => ({ id: `c-${i}`, name: `Customer ${String(i).padStart(3, '0')}`, phone: '', address: '', gstin: '', stateCode: '29', language: 'en', createdAt: '2026-01-01T00:00:00.000Z' }));
+    const invoices = customers.map((c, i) => ({
+      id: `i-${i}`, number: `INV/2026-27/${String(i + 1).padStart(3, '0')}`, customerId: c.id, taxMode: 'none', placeOfSupply: '29', roundTotals: true, sellerGstin: '',
+      issueDate: '2026-12-01', dueDate: '2026-12-10', items: [{ id: `l-${i}`, description: 'Rice', quantityMilli: 1000, unit: '', unitPricePaise: 10000, gstRateBp: 0 }],
+      notes: '', payments: [], reminders: [], createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
+    }));
+    const business = { name: 'Shop', address: '', phone: '', gstin: '', stateCode: '29', upiId: '', invoicePrefix: 'INV', paymentTermDays: 15, roundTotals: true };
+    localStorage.setItem('bahi.data.v1', JSON.stringify({ version: 1, business, language: 'en', customers, invoices, sample: false }));
+  });
+  await page.reload();
+  const dues = page.getByRole('list', { name: 'To collect' });
+  await expect(dues.getByRole('listitem')).toHaveCount(50);
+  await expect(page.getByText('₹12,000.00').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Show more (70 not shown)' }).click();
+  await expect(dues.getByRole('listitem')).toHaveCount(100);
+  await page.getByRole('button', { name: 'Show more (20 not shown)' }).click();
+  await expect(dues.getByRole('listitem')).toHaveCount(120);
+  await expect(page.getByRole('button', { name: /Show more/u })).toHaveCount(0);
+
+  await page.goto('/#/bills');
+  const bills = page.getByRole('list', { name: 'Bills' });
+  await page.getByRole('button', { name: /Show more/u }).click();
+  await expect(bills.getByRole('listitem')).toHaveCount(100);
+  await page.getByRole('searchbox').fill('Customer 1');
+  await expect(bills.getByRole('listitem')).toHaveCount(20); // Customer 100 to 119
+  await page.getByRole('searchbox').fill('');
+  await expect(bills.getByRole('listitem')).toHaveCount(50);
+
+  await page.goto('/#/customers');
+  await expect(page.getByRole('list', { name: 'Customers' }).getByRole('listitem')).toHaveCount(50);
+});

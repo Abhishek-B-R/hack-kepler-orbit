@@ -1,6 +1,6 @@
 import { formatDate } from '../../domain/dates';
 import { sampleData } from '../../domain/sample';
-import { ButtonLink, DateText, EmptyState, Money, PageTitle, StatusChip } from '../components';
+import { ButtonLink, DateText, EmptyState, Money, PagedList, PageTitle, StatusChip } from '../components';
 import { useApp } from '../context';
 import { href } from '../router';
 import { collectedInMonth, lastReminder, openBills } from '../selectors';
@@ -66,8 +66,11 @@ export function Dues() {
       {open.length === 0 ? (
         <EmptyState title={t.dues.emptyTitle} body={t.dues.emptyBody} />
       ) : (
-        <ul class="cards" aria-label={t.dues.title}>
-          {open.map((bill) => {
+        <PagedList
+          items={open}
+          label={t.dues.title}
+          resetKey="dues"
+          render={(bill) => {
             const reminded = lastReminder(bill.invoice);
             return (
               <li key={bill.invoice.id} class="card due-card">
@@ -89,8 +92,8 @@ export function Dues() {
                 </div>
               </li>
             );
-          })}
-        </ul>
+          }}
+        />
       )}
     </div>
   );

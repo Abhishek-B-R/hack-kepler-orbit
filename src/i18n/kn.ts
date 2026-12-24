@@ -35,6 +35,7 @@ export const kn: Messages = {
     syntheticBadge: 'ಮಾದರಿ',
     limitReached: 'ಈ ಸಾಧನದಲ್ಲಿ ಆ್ಯಪ್ ಇಡಬಹುದಾದ ಗರಿಷ್ಠ ದಾಖಲೆಗಳನ್ನು ತಲುಪಿದ್ದೀರಿ.',
     saveFailed: 'ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    showMore: (n: number) => `ಇನ್ನಷ್ಟು ತೋರಿಸಿ (${n} ಉಳಿದಿವೆ)`,
   },
   status: {
     paid: 'ಪಾವತಿಯಾಗಿದೆ',

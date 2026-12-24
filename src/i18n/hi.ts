@@ -33,6 +33,7 @@ export const hi: Messages = {
     syntheticBadge: 'नमूना',
     limitReached: 'इस डिवाइस पर ऐप जितने रिकॉर्ड रख सकता है, उतने पूरे हो गए हैं।',
     saveFailed: 'सेव नहीं हो सका। कृपया फिर से कोशिश करें।',
+    showMore: (n: number) => `और दिखाएँ (${n} बाकी)`,
   },
   status: {
     paid: 'भुगतान हो गया',

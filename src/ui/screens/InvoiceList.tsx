@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { ButtonLink, DateText, EmptyState, Money, PageTitle, StatusChip } from '../components';
+import { ButtonLink, DateText, EmptyState, Money, PagedList, PageTitle, StatusChip } from '../components';
 import { useApp } from '../context';
 import { href } from '../router';
 import { billSummaries } from '../selectors';
@@ -64,8 +64,11 @@ export function InvoiceList() {
               {t.invoices.noMatches}
             </p>
           ) : (
-            <ul class="cards" aria-label={t.invoices.title}>
-              {shown.map((bill) => (
+            <PagedList
+              items={shown}
+              label={t.invoices.title}
+              resetKey={`${filter}|${needle}`}
+              render={(bill) => (
                 <li key={bill.invoice.id} class="card bill-row">
                   <div>
                     <h2 class="card-title">
@@ -85,8 +88,8 @@ export function InvoiceList() {
                     )}
                   </div>
                 </li>
-              ))}
-            </ul>
+              )}
+            />
           )}
         </>
       )}

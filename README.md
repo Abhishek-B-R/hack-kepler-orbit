@@ -27,6 +27,8 @@ All data is saved in the browser's local storage on the device. The app makes no
 
 Because data lives in one browser, the owner should download a backup now and then (Settings, Backup).
 
+Browsers limit storage per site (commonly around 5 MB). In a test in this repository, 3,000 bills with two items each took 1.8 MB. If storage fills up, the app shows a warning and asks for a backup instead of failing silently.
+
 ## Run it locally
 
 Needs Node.js 22.12 or newer (the test runner requires it).

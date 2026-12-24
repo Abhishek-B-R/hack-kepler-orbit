@@ -1,4 +1,4 @@
-import { exceedsMaximum, paidPaise, totalsFor } from '../domain/invoice';
+import { exceedsMaximum, paidPaise, taxBasis, totalsFor } from '../domain/invoice';
 import type { AppData, Business, Customer, Invoice, Language, Payment, ReminderLog } from '../domain/types';
 import { emptyData } from '../domain/types';
 import { LIMITS } from '../domain/validate';
@@ -41,10 +41,8 @@ function upsert<T extends { id: string }>(list: readonly T[], item: T): T[] {
   return copy;
 }
 
-export function balanceOf(data: AppData, invoice: Invoice): number | null {
-  const customer = data.customers.find((c) => c.id === invoice.customerId);
-  if (!data.business || !customer) return null;
-  return totalsFor(invoice, data.business, customer).grandTotalPaise - paidPaise(invoice);
+export function balanceOf(invoice: Invoice): number {
+  return totalsFor(invoice).grandTotalPaise - paidPaise(invoice);
 }
 
 function withInvoice(data: AppData, invoiceId: string, change: (invoice: Invoice) => Invoice | ReduceError): ReduceResult {
@@ -81,14 +79,15 @@ export function reduce(data: AppData, action: Action): ReduceResult {
     }
 
     case 'saveInvoice': {
-      const { invoice } = action;
       if (!data.business) return fail('noBusiness');
-      const customer = data.customers.find((c) => c.id === invoice.customerId);
+      const customer = data.customers.find((c) => c.id === action.invoice.customerId);
       if (!customer) return fail('notFound');
+      // The tax basis always comes from the current settings at save time.
+      const invoice: Invoice = { ...action.invoice, ...taxBasis(data.business, customer) };
       if (data.invoices.some((inv) => inv.id !== invoice.id && inv.number === invoice.number)) return fail('duplicateNumber');
       const isNew = !data.invoices.some((inv) => inv.id === invoice.id);
       if (isNew && data.invoices.length >= LIMITS.invoices) return fail('limitReached');
-      const totals = totalsFor(invoice, data.business, customer);
+      const totals = totalsFor(invoice);
       if (exceedsMaximum(totals)) return fail('tooLarge');
       if (totals.grandTotalPaise < paidPaise(invoice)) return fail('totalBelowPaid');
       return ok({ ...data, invoices: upsert(data.invoices, invoice) });
@@ -101,8 +100,7 @@ export function reduce(data: AppData, action: Action): ReduceResult {
 
     case 'addPayment':
       return withInvoice(data, action.invoiceId, (invoice) => {
-        const balance = balanceOf(data, invoice);
-        if (balance === null) return 'notFound';
+        const balance = balanceOf(invoice);
         if (balance <= 0) return 'alreadyPaid';
         if (action.payment.amountPaise > balance) return 'paymentTooLarge';
         if (invoice.payments.length >= LIMITS.payments) return 'limitReached';

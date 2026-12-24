@@ -129,9 +129,9 @@ function BillDocument({ bill, business }: { bill: BillSummary; business: Busines
           <p class="doc-shop">{business.name}</p>
           {business.address && <p class="doc-address">{business.address}</p>}
           {business.phone && <p>{formatMobile(business.phone)}</p>}
-          {business.gstin && (
+          {invoice.sellerGstin && (
             <p>
-              {t.invoices.gstin}: {business.gstin}
+              {t.invoices.gstin}: {invoice.sellerGstin}
             </p>
           )}
         </div>
@@ -161,7 +161,7 @@ function BillDocument({ bill, business }: { bill: BillSummary; business: Busines
         )}
         {gst && (
           <p>
-            {t.invoices.placeOfSupply}: {stateName(customer.stateCode)} ({customer.stateCode})
+            {t.invoices.placeOfSupply}: {stateName(invoice.placeOfSupply)} ({invoice.placeOfSupply})
           </p>
         )}
       </section>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { balanceOf, reduce } from '../../src/store/reducer';
-import { customer, data, invoice, INVOICE_TOTAL, item } from './fixtures';
+import { business, customer, data, invoice, INVOICE_TOTAL, item } from './fixtures';
 
 const payment = (amountPaise: number, id = 'p1') => ({ id, date: '2026-12-10', amountPaise, mode: 'upi' as const, note: '' });
 
@@ -17,7 +17,7 @@ describe('reduce', () => {
     const first = reduce(data(), { type: 'addPayment', invoiceId: 'i1', payment: payment(50_000) });
     expect(first.ok).toBe(true);
     if (!first.ok) return;
-    expect(balanceOf(first.data, invoice({ payments: [payment(50_000)] }))).toBe(INVOICE_TOTAL - 50_000);
+    expect(balanceOf(invoice({ payments: [payment(50_000)] }))).toBe(INVOICE_TOTAL - 50_000);
     expect(reduce(first.data, { type: 'addPayment', invoiceId: 'i1', payment: payment(2501, 'p2') })).toEqual({ ok: false, error: 'paymentTooLarge' });
     const full = reduce(first.data, { type: 'addPayment', invoiceId: 'i1', payment: payment(2500, 'p2') });
     expect(full.ok).toBe(true);
@@ -48,6 +48,24 @@ describe('reduce', () => {
   it('needs shop details and a known customer to save a bill', () => {
     expect(reduce(data({ business: null, invoices: [] }), { type: 'saveInvoice', invoice: invoice() })).toEqual({ ok: false, error: 'noBusiness' });
     expect(reduce(data(), { type: 'saveInvoice', invoice: invoice({ id: 'i2', number: 'X', customerId: 'ghost' }) })).toEqual({ ok: false, error: 'notFound' });
+  });
+
+  it('fixes the tax basis from current settings when a bill is saved', () => {
+    // The incoming bill claims no tax; the shop is registered and the customer is in-state.
+    const result = reduce(data({ invoices: [] }), { type: 'saveInvoice', invoice: invoice({ taxMode: 'none', placeOfSupply: '29', roundTotals: false, sellerGstin: '' }) });
+    expect(result.ok && result.data.invoices[0]).toMatchObject({ taxMode: 'intra', placeOfSupply: '27', roundTotals: true, sellerGstin: '27AAPFU0939F1ZV' });
+  });
+
+  it('keeps saved bills unchanged when the customer or shop settings change later', () => {
+    const saved = data();
+    const before = balanceOf(saved.invoices[0] ?? invoice());
+    const moved = reduce(saved, { type: 'saveCustomer', customer: { ...customer, stateCode: '33' } });
+    if (!moved.ok) throw new Error('setup failed');
+    const unregistered = reduce(moved.data, { type: 'saveBusiness', business: { ...business, gstin: '', roundTotals: false } });
+    if (!unregistered.ok) throw new Error('setup failed');
+    const bill = unregistered.data.invoices[0] ?? invoice();
+    expect(bill.taxMode).toBe('intra');
+    expect(balanceOf(bill)).toBe(before);
   });
 
   it('updates an existing bill in place', () => {

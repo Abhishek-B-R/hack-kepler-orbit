@@ -29,7 +29,7 @@ Because data lives in one browser, the owner should download a backup now and th
 
 ## Run it locally
 
-Needs Node.js 20 or newer.
+Needs Node.js 22.12 or newer (the test runner requires it).
 
 ```bash
 npm install

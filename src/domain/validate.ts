@@ -5,6 +5,7 @@ import { isPaise } from './money';
 import {
   isLanguage,
   PAYMENT_MODES,
+  TAX_MODES,
   REMINDER_CHANNELS,
   REMINDER_TONES,
   type AppData,
@@ -158,6 +159,10 @@ function parseInvoice(value: unknown, path: string): Invoice {
     id: str(o, 'id', path, LIMITS.id, false),
     number: str(o, 'number', path, LIMITS.invoiceNumber, false),
     customerId: str(o, 'customerId', path, LIMITS.id, false),
+    taxMode: oneOf(o.taxMode, TAX_MODES, `${path}.taxMode`),
+    placeOfSupply: check(o.placeOfSupply, isStateCode, `${path}.placeOfSupply`),
+    roundTotals: bool(o.roundTotals, `${path}.roundTotals`),
+    sellerGstin: str(o, 'sellerGstin', path, 15),
     issueDate,
     dueDate,
     items,

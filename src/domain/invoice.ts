@@ -1,12 +1,12 @@
 import { daysBetween, financialYear, type IsoDate } from './dates';
 import type { StateCode } from './gst';
 import { MAX_PAISE, roundDiv, type Paise } from './money';
-import type { Business, Customer, Invoice, LineItem } from './types';
+import type { Business, Customer, Invoice, LineItem, TaxMode } from './types';
+
+export type { TaxMode } from './types';
 
 export const MAX_QUANTITY_MILLI = 1_000_000_000; // 10 lakh units
 export const MAX_ITEMS = 100;
-
-export type TaxMode = 'none' | 'intra' | 'inter';
 
 /** No GST for an unregistered shop; CGST plus SGST within a state; IGST across states. */
 export function taxMode(business: Pick<Business, 'gstin' | 'stateCode'>, placeOfSupply: StateCode): TaxMode {
@@ -113,8 +113,17 @@ export function exceedsMaximum(totals: InvoiceTotals): boolean {
   return totals.grandTotalPaise > MAX_PAISE || totals.lines.some((l) => l.totalPaise > MAX_PAISE);
 }
 
-export function totalsFor(invoice: Pick<Invoice, 'items'>, business: Business, customer: Pick<Customer, 'stateCode'>): InvoiceTotals {
-  return invoiceTotals(invoice.items, taxMode(business, customer.stateCode), business.roundTotals);
+export type TaxBasis = Pick<Invoice, 'taxMode' | 'placeOfSupply' | 'roundTotals' | 'sellerGstin'>;
+
+/** Tax basis for a bill from the current shop settings and customer. */
+export function taxBasis(business: Business, customer: Pick<Customer, 'stateCode'>): TaxBasis {
+  const mode = taxMode(business, customer.stateCode);
+  return { taxMode: mode, placeOfSupply: customer.stateCode, roundTotals: business.roundTotals, sellerGstin: mode === 'none' ? '' : business.gstin };
+}
+
+/** Totals of a saved bill, from its own stored tax basis. */
+export function totalsFor(invoice: Pick<Invoice, 'items' | 'taxMode' | 'roundTotals'>): InvoiceTotals {
+  return invoiceTotals(invoice.items, invoice.taxMode, invoice.roundTotals);
 }
 
 export function paidPaise(invoice: Pick<Invoice, 'payments'>): Paise {

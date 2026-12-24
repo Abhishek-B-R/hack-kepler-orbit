@@ -193,3 +193,43 @@ test('adding a customer from the bill form comes back with them chosen', async (
   await expect(page.getByLabel('Customer')).toHaveValue(/.+/u);
   await expect(page.getByLabel('Customer').locator('option:checked')).toHaveText('Anand Mess');
 });
+
+test('a wrongly entered payment can be removed and the balance comes back', async ({ page }) => {
+  await setUpShop(page);
+  await addCustomer(page, 'Meena');
+  await page.goto('/#/bills/new');
+  await page.getByLabel('Customer').selectOption({ label: 'Meena' });
+  await page.getByLabel('Item', { exact: true }).fill('Rice');
+  await page.getByLabel('Rate (₹)').fill('500');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByLabel('Amount (₹)').fill('200');
+  await page.getByRole('button', { name: 'Record payment', exact: true }).click();
+  const payments = page.getByRole('region', { name: 'Payments' });
+  await expect(payments).toContainText('₹200.00');
+  page.once('dialog', (dialog) => void dialog.accept());
+  await payments.getByRole('button', { name: 'Delete ₹200.00' }).click();
+  await expect(payments).toContainText('No payments recorded yet.');
+  await expect(page.getByLabel('Amount (₹)')).toHaveValue('500');
+});
+
+test('changing a customer state later does not change a saved bill', async ({ page }) => {
+  await setUpShop(page, { gstin: '27AAPFU0939F1ZV' });
+  await addCustomer(page, 'Gopal', { state: 'Maharashtra' });
+  await page.goto('/#/bills/new');
+  await page.getByLabel('Customer').selectOption({ label: 'Gopal' });
+  await page.getByLabel('Item', { exact: true }).fill('Box');
+  await page.getByLabel('Rate (₹)').fill('100');
+  await page.getByLabel('GST').selectOption({ label: '18%' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  const url = page.url();
+  await expect(page.getByRole('article')).toContainText('CGST');
+
+  await page.goto('/#/customers');
+  await page.getByRole('link', { name: 'Gopal' }).click();
+  await page.getByLabel('State').selectOption({ label: 'Tamil Nadu' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.goto(url);
+  await expect(page.getByRole('article')).toContainText('CGST');
+  await expect(page.getByRole('article')).toContainText('Place of supply: Maharashtra (27)');
+  await expect(page.getByRole('article')).toContainText('₹118.00');
+});

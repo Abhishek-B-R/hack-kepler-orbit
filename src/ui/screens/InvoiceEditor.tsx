@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { addDays, isIsoDate } from '../../domain/dates';
 import { formatRate, GST_RATES_BP, isGstRateBp, stateName, type GstRateBp } from '../../domain/gst';
-import { exceedsMaximum, formatQuantity, invoiceTotals, lineAmount, MAX_ITEMS, nextInvoiceNumber, parseQuantity, taxMode } from '../../domain/invoice';
+import { exceedsMaximum, formatQuantity, invoiceTotals, lineAmount, MAX_ITEMS, nextInvoiceNumber, parseQuantity, taxBasis, taxMode } from '../../domain/invoice';
 import { paiseToInput, parseRupees } from '../../domain/money';
 import { newId } from '../../domain/ids';
 import type { Business, Invoice, LineItem } from '../../domain/types';
@@ -194,6 +194,7 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
       id: existing?.id ?? newId(),
       number: draft.number.trim(),
       customerId: customer.id,
+      ...taxBasis(business, customer),
       issueDate: draft.issueDate,
       dueDate: draft.dueDate,
       items: result.items,

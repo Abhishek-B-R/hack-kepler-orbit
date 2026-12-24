@@ -71,10 +71,24 @@ export interface ReminderLog {
   language: Language;
 }
 
+export const TAX_MODES = ['none', 'intra', 'inter'] as const;
+/** No GST; CGST plus SGST within a state; IGST across states. */
+export type TaxMode = (typeof TAX_MODES)[number];
+
 export interface Invoice {
   id: string;
   number: string;
   customerId: string;
+  /**
+   * Tax basis fixed when the bill is saved, so later changes to the shop's
+   * GSTIN, the customer's state or the rounding setting never rewrite an
+   * issued bill. Editing the bill recalculates them.
+   */
+  taxMode: TaxMode;
+  placeOfSupply: StateCode;
+  roundTotals: boolean;
+  /** Shop GSTIN printed on this bill; empty for a plain bill. */
+  sellerGstin: string;
   issueDate: IsoDate;
   dueDate: IsoDate;
   items: LineItem[];

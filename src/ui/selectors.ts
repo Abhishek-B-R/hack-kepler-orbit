@@ -24,7 +24,7 @@ export function billSummaries(data: AppData): BillSummary[] {
     for (const invoice of data.invoices) {
       const customer = customers.get(invoice.customerId);
       if (!customer) continue;
-      const totals = totalsFor(invoice, business, customer);
+      const totals = totalsFor(invoice);
       const paid = paidPaise(invoice);
       result.push({ invoice, customer, totals, paid, balance: totals.grandTotalPaise - paid, status: paymentStatus(totals.grandTotalPaise, paid) });
     }

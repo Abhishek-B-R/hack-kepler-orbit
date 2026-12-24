@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
 import { encode } from 'uqr';
 import { formatDate, type IsoDate } from '../domain/dates';
 import { daysOverdue, paymentStatus } from '../domain/invoice';
@@ -42,16 +42,14 @@ export function Field({ id, label, hint, error, optional = false, children }: Fi
   );
 }
 
-/** Page heading that receives focus on navigation, and sets the tab title. */
+/** Page heading; sets the tab title. The shell moves focus here after navigation. */
 export function PageTitle({ children, title }: { children: ComponentChildren; title: string }) {
-  const ref = useRef<HTMLHeadingElement>(null);
   const { t } = useApp();
   useEffect(() => {
     document.title = `${title} · ${t.app.name}`;
-    ref.current?.focus({ preventScroll: false });
   }, [title, t.app.name]);
   return (
-    <h1 ref={ref} tabIndex={-1} class="page-title">
+    <h1 tabIndex={-1} class="page-title">
       {children}
     </h1>
   );

@@ -29,10 +29,12 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     // Network first so a new release shows up; the cached shell when offline.
     event.respondWith(
-      fetch(request).catch(() => caches.open(CACHE).then((cache) => cache.match('/index.html')).then((cached) => cached || Response.error())),
+      fetch(request).catch(() => caches.open(CACHE).then((cache) => cache.match('/index.html', { ignoreVary: true })).then((cached) => cached || Response.error())),
     );
     return;
   }
 
-  event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
+  // ignoreVary: module scripts send an Origin header, so a server's "Vary: Origin"
+  // would otherwise stop the cached copy (fetched without one) from matching.
+  event.respondWith(caches.match(request, { ignoreVary: true }).then((cached) => cached || fetch(request)));
 });

@@ -79,7 +79,7 @@ export function InvoiceView({ id }: { id: string }) {
                   <button
                     type="button"
                     class="button button-ghost small"
-                    aria-label={`${t.payment.remove}: ${formatRupees(p.amountPaise)}`}
+                    aria-label={`${t.common.delete} ${formatRupees(p.amountPaise)}`}
                     onClick={() => {
                       if (!window.confirm(t.common.confirmDelete)) return;
                       const result = dispatch({ type: 'removePayment', invoiceId: invoice.id, paymentId: p.id });

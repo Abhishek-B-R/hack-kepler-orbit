@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { LANGUAGES, isLanguage } from '../domain/types';
 import { MESSAGES, messagesFor } from '../i18n';
 import type { Store, StoreState } from '../store/store';
@@ -54,6 +54,7 @@ function Shell() {
   const { t, data, persistence, dispatch } = useApp();
   const route = useRoute();
   const section = sectionOf(route);
+  useFocusOnNavigation(route);
 
   return (
     <>
@@ -118,6 +119,21 @@ function Shell() {
       </footer>
     </>
   );
+}
+
+/**
+ * After an in-app navigation, moves keyboard and screen reader focus to the new
+ * page heading. Not on first load, so the skip link stays the first Tab stop.
+ */
+function useFocusOnNavigation(route: Route): void {
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    document.querySelector<HTMLElement>('main h1')?.focus();
+  }, [route]);
 }
 
 function NavItem({ to, active, label }: { to: string; active: boolean; label: string }) {

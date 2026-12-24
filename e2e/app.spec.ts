@@ -254,7 +254,7 @@ test('Hindi and Kannada screens also pass axe and fit the screen', async ({ page
     for (const path of SCREENS) {
       await page.goto(path);
       await expect(page.locator('h1')).toBeVisible();
-      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(results.violations.map((v) => `${language} ${path}: ${v.id}`)).toEqual([]);
       expect(await hasHorizontalOverflow(page), `${language} ${path} scrolls sideways`).toBe(false);
     }

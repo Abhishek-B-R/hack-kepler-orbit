@@ -14,7 +14,7 @@ The screenshots use the built-in sample data: a made-up shop and made-up custome
 
 - **To collect**: every unpaid bill in one list, most overdue first, with the total to collect, the overdue amount and what came in this month.
 - **Bills**: GST tax invoices (CGST and SGST within a state, IGST across states, a tax summary by rate) or plain bills for shops that are not registered for GST. Amount in words in the Indian system (lakh, crore), optional rounding to the rupee, bill numbers that restart each financial year (`INV/2026-27/001`).
-- **UPI QR code** on each unpaid bill for the balance due, so the customer can scan and pay.
+- **UPI QR code** for the balance due on each unpaid bill, when the shop has entered its UPI ID, so the customer can scan and pay.
 - **Payments**: record full or part payments by cash, UPI, bank transfer or cheque. Balances and status update straight away.
 - **Reminders**: a message in the customer's language whose tone follows how late the payment is (before due date, due today, polite overdue, firm after 15 days). Edit the words, then open WhatsApp or SMS with the text filled in, or copy it. Each reminder is noted on the bill.
 - **Print or save as PDF**: the bill prints cleanly on A4.
@@ -48,9 +48,11 @@ No API keys or environment variables are needed. `.env.example` is empty on purp
 npm run check
 ```
 
-This runs, in order: TypeScript (`npm run typecheck`), ESLint plus a house style text check (`npm run lint`), unit tests (`npm test`), the production build (`npm run build`) and the browser tests (`npm run test:e2e`).
+`npm run check` runs, in order: TypeScript (`npm run typecheck`), ESLint plus a house style text check (`npm run lint`), unit tests (`npm test`), the production build (`npm run build`) and the browser tests (`npm run test:e2e`).
 
 The browser tests use Playwright with Chromium at 1280px and 375px wide. They cover every main flow, offline use, printing, damaged storage, a full storage, two tabs open at once, and an axe accessibility scan (WCAG 2.2 AA rules) of every screen in all three languages. If Chromium is not installed yet, run `npx playwright install chromium` once.
+
+Other scripts: `npm run screenshots` regenerates the README images from the sample data, and `npm run icons` redraws the PNG app icons from `public/icon.svg`.
 
 ## Deploy to Cloudflare Workers
 
@@ -61,7 +63,7 @@ npm run build
 npx wrangler deploy
 ```
 
-`wrangler.jsonc` holds the configuration. The first deploy asks you to log in to Cloudflare.
+`wrangler.jsonc` holds the configuration. The first deploy asks you to log in to Cloudflare. To check the configuration without deploying or logging in, run `npx wrangler deploy --dry-run`; to try the Worker locally, `npx wrangler dev`.
 
 ## Project layout
 
@@ -76,7 +78,7 @@ tests/unit/    Vitest unit tests
 e2e/           Playwright browser tests
 ```
 
-Money is held as whole paise and tax maths uses `BigInt`, so totals never drift by a paisa. GSTINs are checked with the official check character algorithm.
+Money is held as whole paise and tax maths uses `BigInt`, so totals never drift by a paisa. GSTINs are checked with the standard GSTIN check character algorithm, so most typing mistakes are caught.
 
 ## Adding a language
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { LANGUAGES, isLanguage } from '../domain/types';
 import { MESSAGES, messagesFor } from '../i18n';
 import type { Store, StoreState } from '../store/store';
@@ -124,10 +124,12 @@ function Shell() {
 /**
  * After an in-app navigation, moves keyboard and screen reader focus to the new
  * page heading. Not on first load, so the skip link stays the first Tab stop.
+ * A layout effect runs before the browser paints, so focus can never be taken
+ * from a control the user has already started using on the new page.
  */
 function useFocusOnNavigation(route: Route): void {
   const first = useRef(true);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (first.current) {
       first.current = false;
       return;

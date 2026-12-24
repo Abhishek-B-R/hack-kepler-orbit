@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { addDays, isIsoDate } from '../../domain/dates';
 import { formatRate, GST_RATES_BP, isGstRateBp, stateName, type GstRateBp } from '../../domain/gst';
 import { exceedsMaximum, formatQuantity, invoiceTotals, lineAmount, MAX_ITEMS, nextInvoiceNumber, parseQuantity, taxBasis, taxMode } from '../../domain/invoice';
@@ -134,6 +134,16 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState('');
   const summaryRef = useRef<HTMLDivElement>(null);
+  // Focus requests are applied in the same commit as the render that shows
+  // their target, so nothing the user types in between can be interrupted.
+  // The target is an element id, or null for the error summary.
+  const [focusRequest, setFocusRequest] = useState<{ elementId: string | null; seq: number } | null>(null);
+  const requestFocus = (elementId: string | null): void => setFocusRequest((prev) => ({ elementId, seq: (prev?.seq ?? 0) + 1 }));
+  useLayoutEffect(() => {
+    if (!focusRequest) return;
+    if (focusRequest.elementId === null) summaryRef.current?.focus();
+    else document.getElementById(focusRequest.elementId)?.focus();
+  }, [focusRequest]);
 
   const customer = data.customers.find((c) => c.id === draft.customerId);
   const mode = customer ? taxMode(business, customer.stateCode) : registered ? 'intra' : 'none';
@@ -180,13 +190,13 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
     setErrors(result.errors);
     if (Object.keys(result.errors).length > 0 || !customer) {
       setFormError(t.invoices.errors.fixBelow);
-      window.requestAnimationFrame(() => summaryRef.current?.focus());
+      requestFocus(null);
       return;
     }
     const finalTotals = invoiceTotals(result.items, taxMode(business, customer.stateCode), business.roundTotals);
     if (exceedsMaximum(finalTotals)) {
       setFormError(t.invoices.errors.tooLarge);
-      window.requestAnimationFrame(() => summaryRef.current?.focus());
+      requestFocus(null);
       return;
     }
     const now = new Date().toISOString();
@@ -218,7 +228,7 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
                 ? t.common.limitReached
                 : t.common.saveFailed,
       );
-      window.requestAnimationFrame(() => summaryRef.current?.focus());
+      requestFocus(null);
       return;
     }
     notify(t.invoices.created);
@@ -398,7 +408,7 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
           onClick={() => {
             const item = emptyItem(draft.items.at(-1)?.rateBp ?? defaultRate);
             setDraft((d) => ({ ...d, items: [...d.items, item] }));
-            window.requestAnimationFrame(() => document.getElementById(`item-${item.key}-desc`)?.focus());
+            requestFocus(`item-${item.key}-desc`);
           }}
         >
           {t.invoices.addItem}

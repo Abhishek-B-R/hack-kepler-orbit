@@ -21,7 +21,7 @@ export default defineConfig({
   ],
   webServer: {
     // Tests run against the production build, with the same security headers as the Worker.
-    command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+    command: `npm run build && npx vite preview --port ${PORT} --strictPort --bypass-lock`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 120_000,

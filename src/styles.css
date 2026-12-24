@@ -37,7 +37,21 @@ body {
   margin: 0;
   min-width: 320px;
   /* Long unbroken names, bill numbers or UPI IDs wrap instead of widening the page. */
+  overflow-wrap: break-word;
+}
+
+/* These may hold one very long word; let them shrink below it. Tables keep
+   whole words and scroll inside their own box instead. */
+.page-title,
+.card-title,
+.card > div,
+.doc-head > div,
+.doc-party,
+.doc-notes,
+.lead,
+.toast {
   overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 h1,
@@ -486,8 +500,9 @@ textarea[aria-invalid='true'] {
 }
 
 .checkbox input {
-  width: 1.3rem;
-  height: 1.3rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
   accent-color: var(--brand);
 }
 
@@ -635,6 +650,12 @@ textarea[aria-invalid='true'] {
 .card-title {
   font-size: 1.05rem;
   margin-bottom: 0.15rem;
+}
+
+.card-title a {
+  display: inline-block;
+  padding: 0.2rem 0;
+  min-height: 28px;
 }
 
 .due-side,
@@ -934,6 +955,10 @@ textarea[aria-invalid='true'] {
   white-space: nowrap;
 }
 
+.narrow-only {
+  display: none;
+}
+
 .doc-tax caption {
   text-align: left;
   font-weight: 700;
@@ -1051,6 +1076,14 @@ textarea[aria-invalid='true'] {
 }
 
 @media (max-width: 480px) {
+  .doc-items .wide-only {
+    display: none;
+  }
+
+  .doc-items .narrow-only {
+    display: block;
+  }
+
   .doc-items,
   .doc-tax {
     font-size: 0.85rem;

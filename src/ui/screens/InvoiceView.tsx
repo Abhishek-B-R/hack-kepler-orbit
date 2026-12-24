@@ -172,10 +172,10 @@ function BillDocument({ bill, business }: { bill: BillSummary; business: Busines
             <tr>
               <th scope="col">#</th>
               <th scope="col">{t.invoices.description}</th>
-              <th scope="col" class="num">
+              <th scope="col" class="num wide-only">
                 {t.invoices.quantity}
               </th>
-              <th scope="col" class="num">
+              <th scope="col" class="num wide-only">
                 {t.invoices.unitPrice}
               </th>
               {gst && (
@@ -192,12 +192,19 @@ function BillDocument({ bill, business }: { bill: BillSummary; business: Busines
             {invoice.items.map((item, index) => (
               <tr key={item.id}>
                 <td>{index + 1}</td>
-                <td>{item.description}</td>
-                <td class="num">
+                <td>
+                  {item.description}
+                  {/* On phones the quantity and rate columns fold into this cell. */}
+                  <span class="narrow-only muted small">
+                    {formatQuantity(item.quantityMilli)}
+                    {item.unit && ` ${item.unit}`} × <Money paise={item.unitPricePaise} />
+                  </span>
+                </td>
+                <td class="num wide-only">
                   {formatQuantity(item.quantityMilli)}
                   {item.unit && ` ${item.unit}`}
                 </td>
-                <td class="num">
+                <td class="num wide-only">
                   <Money paise={item.unitPricePaise} />
                 </td>
                 {gst && <td class="num">{formatRate(item.gstRateBp)}</td>}

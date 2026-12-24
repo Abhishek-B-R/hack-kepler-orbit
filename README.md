@@ -10,6 +10,15 @@ It runs in the browser, works offline after the first visit and keeps all data o
 
 The screenshots use the built-in sample data: a made-up shop and made-up customers.
 
+## Try it in two minutes
+
+1. Open the app and tap **Try with sample data**. A made-up shop with five bills loads.
+2. **To collect** lists the four unpaid bills, most overdue first, with totals at the top.
+3. Tap **Send reminder** on the first bill. The message is written for a bill 25 days late, so the tone is firm. Change **Message language** to हिन्दी or ಕನ್ನಡ and the text changes with it.
+4. Go back and open the bill by tapping the customer's name. It is a GST tax invoice with a UPI QR code for the balance. Record a part payment and watch the balance and status change.
+5. Tap **Print or save PDF** for the A4 bill. Then switch the interface language at the top right.
+6. In **Settings**, use **Delete all data** to start your own shop from scratch.
+
 ## What it does
 
 - **To collect**: every unpaid bill in one list, most overdue first, with the total to collect, the overdue amount and what came in this month.
@@ -18,14 +27,14 @@ The screenshots use the built-in sample data: a made-up shop and made-up custome
 - **Payments**: record full or part payments by cash, UPI, bank transfer or cheque. Balances and status update straight away.
 - **Reminders**: a message in the customer's language whose tone follows how late the payment is (before due date, due today, polite overdue, firm after 15 days). Edit the words, then open WhatsApp or SMS with the text filled in, or copy it. Each reminder is noted on the bill.
 - **Print or save as PDF**: the bill prints cleanly on A4.
-- **Backup and restore** as a JSON file, and a CSV of unpaid bills for a spreadsheet.
+- **Backup and restore** as a JSON file, and a CSV of unpaid bills for a spreadsheet. Once a shop has real bills, To collect asks for a backup until one is downloaded, and again when the last one is a week old.
 - **Three interface languages**: English, हिन्दी and ಕನ್ನಡ.
 
 ## Privacy
 
 All data is saved in the browser's local storage on the device. The app makes no network requests of its own; WhatsApp, SMS and UPI open only when the shop owner taps a button. The Worker that serves the files sets a strict Content Security Policy.
 
-Because data lives in one browser, the owner should download a backup now and then (Settings, Backup).
+Because data lives in one browser, the owner should download a backup now and then (Settings, Backup); the app reminds them. When a bill is saved or a backup downloaded, the app also asks the browser to keep its storage (`navigator.storage.persist()`); the browser decides whether to agree. Safari may clear the data of a website that has not been opened for seven days, so on an iPhone the app suggests adding it to the Home Screen.
 
 Browsers limit storage per site (commonly around 5 MB). In a test in this repository, 3,000 bills with two items each took 1.8 MB. If storage fills up, the app shows a warning and asks for a backup instead of failing silently.
 

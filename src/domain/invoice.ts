@@ -1,0 +1,165 @@
+import { daysBetween, financialYear, type IsoDate } from './dates';
+import type { StateCode } from './gst';
+import { MAX_PAISE, roundDiv, type Paise } from './money';
+import type { Business, Customer, Invoice, LineItem } from './types';
+
+export const MAX_QUANTITY_MILLI = 1_000_000_000; // 10 lakh units
+export const MAX_ITEMS = 100;
+
+export type TaxMode = 'none' | 'intra' | 'inter';
+
+/** No GST for an unregistered shop; CGST plus SGST within a state; IGST across states. */
+export function taxMode(business: Pick<Business, 'gstin' | 'stateCode'>, placeOfSupply: StateCode): TaxMode {
+  if (business.gstin === '') return 'none';
+  return business.stateCode === placeOfSupply ? 'intra' : 'inter';
+}
+
+export interface LineTotals {
+  taxablePaise: Paise;
+  cgstPaise: Paise;
+  sgstPaise: Paise;
+  igstPaise: Paise;
+  totalPaise: Paise;
+}
+
+/** Amount of one line: quantity times price, rounded to the paisa. */
+export function lineAmount(item: Pick<LineItem, 'quantityMilli' | 'unitPricePaise'>): Paise {
+  return Number(roundDiv(BigInt(item.quantityMilli) * BigInt(item.unitPricePaise), 1000n));
+}
+
+export function lineTotals(item: Pick<LineItem, 'quantityMilli' | 'unitPricePaise' | 'gstRateBp'>, mode: TaxMode): LineTotals {
+  const taxable = lineAmount(item);
+  const big = BigInt(taxable) * BigInt(item.gstRateBp);
+  let cgst = 0;
+  let sgst = 0;
+  let igst = 0;
+  if (mode === 'intra') {
+    // Each half is rounded separately, the way the two taxes are reported.
+    cgst = Number(roundDiv(big, 20_000n));
+    sgst = cgst;
+  } else if (mode === 'inter') {
+    igst = Number(roundDiv(big, 10_000n));
+  }
+  return { taxablePaise: taxable, cgstPaise: cgst, sgstPaise: sgst, igstPaise: igst, totalPaise: taxable + cgst + sgst + igst };
+}
+
+export interface RateBreakup {
+  rateBp: number;
+  taxablePaise: Paise;
+  cgstPaise: Paise;
+  sgstPaise: Paise;
+  igstPaise: Paise;
+}
+
+export interface InvoiceTotals {
+  mode: TaxMode;
+  lines: LineTotals[];
+  /** Tax summary grouped by rate, highest rate first. Empty when mode is none. */
+  byRate: RateBreakup[];
+  taxablePaise: Paise;
+  cgstPaise: Paise;
+  sgstPaise: Paise;
+  igstPaise: Paise;
+  /** Total before rounding to the rupee. */
+  exactTotalPaise: Paise;
+  /** Rounding adjustment, between -50 and +50 paise. */
+  roundOffPaise: Paise;
+  grandTotalPaise: Paise;
+}
+
+export function invoiceTotals(items: readonly LineItem[], mode: TaxMode, roundTotals: boolean): InvoiceTotals {
+  const lines = items.map((item) => lineTotals(item, mode));
+  const sum = (pick: (l: LineTotals) => number): number => lines.reduce((acc, l) => acc + pick(l), 0);
+  const taxable = sum((l) => l.taxablePaise);
+  const cgst = sum((l) => l.cgstPaise);
+  const sgst = sum((l) => l.sgstPaise);
+  const igst = sum((l) => l.igstPaise);
+  const exact = taxable + cgst + sgst + igst;
+  const grand = roundTotals ? Number(roundDiv(BigInt(exact), 100n)) * 100 : exact;
+
+  const groups = new Map<number, RateBreakup>();
+  if (mode !== 'none') {
+    items.forEach((item, index) => {
+      const line = lines[index];
+      if (!line) return;
+      const group = groups.get(item.gstRateBp) ?? { rateBp: item.gstRateBp, taxablePaise: 0, cgstPaise: 0, sgstPaise: 0, igstPaise: 0 };
+      group.taxablePaise += line.taxablePaise;
+      group.cgstPaise += line.cgstPaise;
+      group.sgstPaise += line.sgstPaise;
+      group.igstPaise += line.igstPaise;
+      groups.set(item.gstRateBp, group);
+    });
+  }
+
+  return {
+    mode,
+    lines,
+    byRate: [...groups.values()].sort((a, b) => b.rateBp - a.rateBp),
+    taxablePaise: taxable,
+    cgstPaise: cgst,
+    sgstPaise: sgst,
+    igstPaise: igst,
+    exactTotalPaise: exact,
+    roundOffPaise: grand - exact,
+    grandTotalPaise: grand,
+  };
+}
+
+/**
+ * True when any amount on the bill is above the app maximum. Line amounts can
+ * individually exceed it (quantity times rate), so every figure is checked.
+ */
+export function exceedsMaximum(totals: InvoiceTotals): boolean {
+  return totals.grandTotalPaise > MAX_PAISE || totals.lines.some((l) => l.totalPaise > MAX_PAISE);
+}
+
+export function totalsFor(invoice: Pick<Invoice, 'items'>, business: Business, customer: Pick<Customer, 'stateCode'>): InvoiceTotals {
+  return invoiceTotals(invoice.items, taxMode(business, customer.stateCode), business.roundTotals);
+}
+
+export function paidPaise(invoice: Pick<Invoice, 'payments'>): Paise {
+  return invoice.payments.reduce((acc, p) => acc + p.amountPaise, 0);
+}
+
+export type InvoiceStatus = 'paid' | 'partial' | 'unpaid';
+
+export function paymentStatus(grandTotalPaise: Paise, paid: Paise): InvoiceStatus {
+  if (paid >= grandTotalPaise) return 'paid';
+  return paid > 0 ? 'partial' : 'unpaid';
+}
+
+/** Days past the due date; zero or negative when not yet overdue. */
+export function daysOverdue(dueDate: IsoDate, today: IsoDate): number {
+  return daysBetween(dueDate, today);
+}
+
+const NUMBER_PATTERN = /^(.*)\/(\d{4}-\d{2})\/(\d+)$/u;
+
+/**
+ * Next number in the series PREFIX/FY/NNN, for example "INV/2026-27/004".
+ * The counter restarts every financial year and never reuses a number.
+ */
+export function nextInvoiceNumber(prefix: string, issueDate: IsoDate, existingNumbers: readonly string[]): string {
+  const fy = financialYear(issueDate);
+  let highest = 0;
+  for (const number of existingNumbers) {
+    const match = NUMBER_PATTERN.exec(number);
+    if (match && match[1] === prefix && match[2] === fy) highest = Math.max(highest, Number(match[3]));
+  }
+  return `${prefix}/${fy}/${String(highest + 1).padStart(3, '0')}`;
+}
+
+/** Quantity in thousandths from user text such as "2" or "1.25". */
+export function parseQuantity(input: string): number | null {
+  const match = /^(\d{1,7})(?:\.(\d{0,3}))?$/u.exec(input.trim());
+  if (!match) return null;
+  const value = Number(match[1]) * 1000 + Number((match[2] ?? '').padEnd(3, '0'));
+  if (value <= 0 || value > MAX_QUANTITY_MILLI) return null;
+  return value;
+}
+
+export function formatQuantity(milli: number): string {
+  const whole = Math.trunc(milli / 1000);
+  const fraction = String(milli % 1000).padStart(3, '0').replace(/0+$/u, '');
+  return fraction ? `${whole}.${fraction}` : String(whole);
+}

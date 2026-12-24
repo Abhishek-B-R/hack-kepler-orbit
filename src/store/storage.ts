@@ -52,7 +52,7 @@ export function saveData(storage: KeyValueStorage | null, data: AppData): SaveRe
     storage.setItem(STORAGE_KEY, JSON.stringify(data));
     return { ok: true };
   } catch (error) {
-    const quota = error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22);
+    const quota = error instanceof DOMException && (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED');
     return { ok: false, reason: quota ? 'quota' : 'unavailable' };
   }
 }

@@ -144,7 +144,7 @@ export function nextInvoiceNumber(prefix: string, issueDate: IsoDate, existingNu
   let highest = 0;
   for (const number of existingNumbers) {
     const match = NUMBER_PATTERN.exec(number);
-    if (match && match[1] === prefix && match[2] === fy) highest = Math.max(highest, Number(match[3]));
+    if (match?.[1] === prefix && match[2] === fy) highest = Math.max(highest, Number(match[3]));
   }
   return `${prefix}/${fy}/${String(highest + 1).padStart(3, '0')}`;
 }

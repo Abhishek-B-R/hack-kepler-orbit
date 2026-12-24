@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { balanceOf, reduce } from '../../src/store/reducer';
-import { customer, data, invoice, INVOICE_TOTAL } from './fixtures';
+import { customer, data, invoice, INVOICE_TOTAL, item } from './fixtures';
 
 const payment = (amountPaise: number, id = 'p1') => ({ id, date: '2026-12-10', amountPaise, mode: 'upi' as const, note: '' });
 
@@ -17,7 +17,7 @@ describe('reduce', () => {
     const first = reduce(data(), { type: 'addPayment', invoiceId: 'i1', payment: payment(50_000) });
     expect(first.ok).toBe(true);
     if (!first.ok) return;
-    expect(balanceOf(first.data, first.data.invoices[0]!)).toBe(INVOICE_TOTAL - 50_000);
+    expect(balanceOf(first.data, invoice({ payments: [payment(50_000)] }))).toBe(INVOICE_TOTAL - 50_000);
     expect(reduce(first.data, { type: 'addPayment', invoiceId: 'i1', payment: payment(2501, 'p2') })).toEqual({ ok: false, error: 'paymentTooLarge' });
     const full = reduce(first.data, { type: 'addPayment', invoiceId: 'i1', payment: payment(2500, 'p2') });
     expect(full.ok).toBe(true);
@@ -36,7 +36,7 @@ describe('reduce', () => {
   it('rejects duplicate bill numbers and totals below what was paid', () => {
     expect(reduce(data(), { type: 'saveInvoice', invoice: invoice({ id: 'i2' }) })).toEqual({ ok: false, error: 'duplicateNumber' });
     const withPayment = invoice({ payments: [payment(INVOICE_TOTAL)] });
-    const cheaper = { ...withPayment, items: [{ ...withPayment.items[0]!, unitPricePaise: 1000 }] };
+    const cheaper = { ...withPayment, items: [{ ...item, unitPricePaise: 1000 }] };
     expect(reduce(data(), { type: 'saveInvoice', invoice: cheaper })).toEqual({ ok: false, error: 'totalBelowPaid' });
   });
 

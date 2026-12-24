@@ -35,6 +35,8 @@ export const en = {
     savedToast: 'Saved',
     deletedToast: 'Deleted',
     syntheticBadge: 'Sample',
+    limitReached: 'You have reached the most records this app can keep on one device.',
+    saveFailed: 'Could not save. Please try again.',
   },
   status: {
     paid: 'Paid',
@@ -132,6 +134,7 @@ export const en = {
       date: 'Enter a valid date.',
       tooManyItems: 'A bill can have at most 100 items.',
       fixBelow: 'Please fix the highlighted fields.',
+      tooLarge: 'The bill total is above ₹100 crore, the most this app accepts.',
     },
     setupFirst: 'Add your shop details before making a bill.',
     setupLink: 'Add shop details',

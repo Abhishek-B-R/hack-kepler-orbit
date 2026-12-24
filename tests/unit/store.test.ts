@@ -25,7 +25,7 @@ describe('Store', () => {
     const state = store.getState();
     expect(state.status === 'ready' && state.data.language).toBe('hi');
     expect(store.dispatch({ type: 'setLanguage', language: 'kn' })).toEqual({ ok: true });
-    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}').language).toBe('kn');
+    expect(storage.getItem(STORAGE_KEY)).toContain('"language":"kn"');
   });
 
   it('loads saved data', () => {

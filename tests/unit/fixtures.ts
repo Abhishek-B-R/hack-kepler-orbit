@@ -1,4 +1,4 @@
-import type { AppData, Business, Customer, Invoice } from '../../src/domain/types';
+import type { AppData, Business, Customer, Invoice, LineItem } from '../../src/domain/types';
 
 export const business: Business = {
   name: 'Test Shop',
@@ -23,6 +23,8 @@ export const customer: Customer = {
   createdAt: '2026-12-01T00:00:00.000Z',
 };
 
+export const item: LineItem = { id: 'l1', description: 'Rice', quantityMilli: 10_000, unit: 'kg', unitPricePaise: 5000, gstRateBp: 500 };
+
 export function invoice(overrides: Partial<Invoice> = {}): Invoice {
   return {
     id: 'i1',
@@ -30,7 +32,7 @@ export function invoice(overrides: Partial<Invoice> = {}): Invoice {
     customerId: 'c1',
     issueDate: '2026-12-01',
     dueDate: '2026-12-16',
-    items: [{ id: 'l1', description: 'Rice', quantityMilli: 10_000, unit: 'kg', unitPricePaise: 5000, gstRateBp: 500 }],
+    items: [item],
     notes: '',
     payments: [],
     reminders: [],

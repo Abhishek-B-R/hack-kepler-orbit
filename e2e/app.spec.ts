@@ -260,3 +260,10 @@ test('Hindi and Kannada screens also pass axe and fit the screen', async ({ page
     }
   }
 });
+
+test('robots.txt is a real text file, not the app page', async ({ request }) => {
+  const response = await request.get('/robots.txt');
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toMatch(/^text\/plain/u);
+  expect(await response.text()).toBe('User-agent: *\nAllow: /\n');
+});

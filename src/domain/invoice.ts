@@ -182,8 +182,8 @@ export interface KnownItem {
   gstRateBp: GstRateBp | null;
 }
 
-/** Most items offered as suggestions, so the list stays quick on a phone. */
-export const MAX_KNOWN_ITEMS = 300;
+/** Most items shown in the suggestion list, so it stays quick on a phone. Typing any older item still fills it in. */
+export const MAX_SUGGESTED_ITEMS = 300;
 
 /** Compares item names ignoring case and repeated spaces: "Toor  Dal" is "toor dal". */
 export function itemKey(description: string): string {
@@ -195,7 +195,7 @@ export function itemKey(description: string): string {
  * picked instead of typed. Each entry keeps the unit, rate and GST rate from
  * the most recent bill that has it.
  */
-export function knownItems(invoices: readonly Pick<Invoice, 'issueDate' | 'updatedAt' | 'taxMode' | 'items'>[], limit = MAX_KNOWN_ITEMS): KnownItem[] {
+export function knownItems(invoices: readonly Pick<Invoice, 'issueDate' | 'updatedAt' | 'taxMode' | 'items'>[], limit = Number.POSITIVE_INFINITY): KnownItem[] {
   const newestFirst = [...invoices].sort((a, b) => (a.issueDate === b.issueDate ? b.updatedAt.localeCompare(a.updatedAt) : b.issueDate.localeCompare(a.issueDate)));
   const seen = new Set<string>();
   const result: KnownItem[] = [];

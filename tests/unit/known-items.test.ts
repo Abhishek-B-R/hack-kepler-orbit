@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemKey, knownItems } from '../../src/domain/invoice';
+import { itemKey, knownItems, MAX_SUGGESTED_ITEMS } from '../../src/domain/invoice';
 import { invoice, item } from './fixtures';
 
 describe('item names', () => {
@@ -40,6 +40,13 @@ describe('known items', () => {
     const recent = invoice({ id: 'new', issueDate: '2026-12-10', items });
     expect(knownItems([old, recent]).map((k) => k.description)).toEqual(['Item 0', 'Item 1', 'Item 2', 'Item 3', 'Item 4', 'Old item']);
     expect(knownItems([old, recent], 2)).toHaveLength(2);
+  });
+
+  it('remembers every item by default, more than the suggestion list shows', () => {
+    const many = Array.from({ length: MAX_SUGGESTED_ITEMS + 50 }, (_, i) => ({ ...item, id: `l${i}`, description: `Item ${i}` }));
+    const items = knownItems([invoice({ items: many })]);
+    expect(items).toHaveLength(MAX_SUGGESTED_ITEMS + 50);
+    expect(items.at(-1)?.description).toBe(`Item ${MAX_SUGGESTED_ITEMS + 49}`);
   });
 
   it('skips blank names', () => {

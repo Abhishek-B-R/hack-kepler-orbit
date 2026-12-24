@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { addDays, isIsoDate } from '../../domain/dates';
 import { formatRate, GST_RATES_BP, isGstRateBp, stateName, type GstRateBp } from '../../domain/gst';
-import { exceedsMaximum, formatQuantity, invoiceTotals, itemKey, knownItems, lineAmount, MAX_ITEMS, nextInvoiceNumber, parseQuantity, taxBasis, taxMode } from '../../domain/invoice';
+import { exceedsMaximum, formatQuantity, invoiceTotals, itemKey, knownItems, lineAmount, MAX_ITEMS, MAX_SUGGESTED_ITEMS, nextInvoiceNumber, parseQuantity, taxBasis, taxMode } from '../../domain/invoice';
 import { paiseToInput, parseRupees } from '../../domain/money';
 import { newId } from '../../domain/ids';
 import type { Business, Invoice, LineItem } from '../../domain/types';
@@ -161,6 +161,7 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
   // Items from earlier bills: picking one fills in its unit, rate and GST.
   const known = useMemo(() => knownItems(data.invoices), [data.invoices]);
   const knownByKey = useMemo(() => new Map(known.map((k) => [itemKey(k.description), k])), [known]);
+  const suggested = useMemo(() => known.slice(0, MAX_SUGGESTED_ITEMS), [known]);
   const onDescription = (key: string, value: string): void => {
     const match = knownByKey.get(itemKey(value));
     setDraft((d) => ({
@@ -366,7 +367,7 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
               {t.invoices.knownItemsHint}
             </p>
             <datalist id="known-items">
-              {known.map((k) => (
+              {suggested.map((k) => (
                 <option key={k.description} value={k.description} />
               ))}
             </datalist>

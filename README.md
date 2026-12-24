@@ -1,3 +1,91 @@
-# Space app for First Orbit Kepler
+# Bahi: bills and payment reminders for small shops
 
-Entry prep for the First Orbit Kepler contest. Work in progress.
+Bahi helps a small shop in India make a bill, see who still owes money, and send a polite payment reminder on WhatsApp or SMS in the customer's own language (English, Hindi or Kannada).
+
+It runs in the browser, works offline after the first visit and keeps all data on the device. There is no account, no server database and no tracking.
+
+| To collect (desktop) | Reminder in Kannada (phone) |
+| --- | --- |
+| ![Dues screen with four unpaid sample bills](docs/screenshots/dues-desktop.png) | ![Kannada payment reminder ready to send](docs/screenshots/reminder-kannada-phone.png) |
+
+The screenshots use the built-in sample data: a made-up shop and made-up customers.
+
+## What it does
+
+- **To collect**: every unpaid bill in one list, most overdue first, with the total to collect, the overdue amount and what came in this month.
+- **Bills**: GST tax invoices (CGST and SGST within a state, IGST across states, a tax summary by rate) or plain bills for shops that are not registered for GST. Amount in words in the Indian system (lakh, crore), optional rounding to the rupee, bill numbers that restart each financial year (`INV/2026-27/001`).
+- **UPI QR code** on each unpaid bill for the balance due, so the customer can scan and pay.
+- **Payments**: record full or part payments by cash, UPI, bank transfer or cheque. Balances and status update straight away.
+- **Reminders**: a message in the customer's language whose tone follows how late the payment is (before due date, due today, polite overdue, firm after 15 days). Edit the words, then open WhatsApp or SMS with the text filled in, or copy it. Each reminder is noted on the bill.
+- **Print or save as PDF**: the bill prints cleanly on A4.
+- **Backup and restore** as a JSON file, and a CSV of unpaid bills for a spreadsheet.
+- **Three interface languages**: English, हिन्दी and ಕನ್ನಡ.
+
+## Privacy
+
+All data is saved in the browser's local storage on the device. The app makes no network requests of its own; WhatsApp, SMS and UPI open only when the shop owner taps a button. The Worker that serves the files sets a strict Content Security Policy.
+
+Because data lives in one browser, the owner should download a backup now and then (Settings, Backup).
+
+## Run it locally
+
+Needs Node.js 20 or newer.
+
+```bash
+npm install
+npm run dev
+```
+
+Open the address Vite prints (usually http://localhost:5173). Use "Try with sample data" to explore without typing anything.
+
+No API keys or environment variables are needed. `.env.example` is empty on purpose.
+
+## Checks
+
+```bash
+npm run check
+```
+
+This runs, in order: TypeScript (`npm run typecheck`), ESLint plus a house style text check (`npm run lint`), unit tests (`npm test`), the production build (`npm run build`) and the browser tests (`npm run test:e2e`).
+
+The browser tests use Playwright with Chromium at 1280px and 375px wide. They cover every main flow, offline use, printing, damaged storage, a full storage, two tabs open at once, and an axe accessibility scan (WCAG 2.2 AA rules) of every screen in all three languages. If Chromium is not installed yet, run `npx playwright install chromium` once.
+
+## Deploy to Cloudflare Workers
+
+The app is static files plus a small Worker (`worker/index.ts`) that adds security headers and cache rules.
+
+```bash
+npm run build
+npx wrangler deploy
+```
+
+`wrangler.jsonc` holds the configuration. The first deploy asks you to log in to Cloudflare.
+
+## Project layout
+
+```
+src/domain/    money in paise, GST, invoice totals, dates, reminders, validation (no UI)
+src/i18n/      English, Hindi and Kannada text; TypeScript checks every language has every string
+src/store/     the data store: saves every change, survives damaged data, syncs between tabs
+src/ui/        Preact screens and components
+worker/        Cloudflare Worker that serves the build with security headers
+scripts/       service worker template, icon and screenshot generators, text check
+tests/unit/    Vitest unit tests
+e2e/           Playwright browser tests
+```
+
+Money is held as whole paise and tax maths uses `BigInt`, so totals never drift by a paisa. GSTINs are checked with the official check character algorithm.
+
+## Adding a language
+
+1. Copy `src/i18n/en.ts` to a new file (for example `ta.ts`) and translate every string. TypeScript reports any string that is missing.
+2. Add the language code to `LANGUAGES` in `src/domain/types.ts` and to `MESSAGES` in `src/i18n/index.ts`.
+3. Run `npm run check`.
+
+## Credits and licences
+
+- [Preact](https://preactjs.com/) (MIT) for the interface.
+- [uqr](https://github.com/unjs/uqr) (MIT) for QR codes; it is based on the QR Code generator by Project Nayuki (MIT).
+- Development only: TypeScript, Vite, Vitest, Playwright, ESLint, typescript-eslint and Cloudflare Workers types (MIT or Apache 2.0), and axe-core (MPL 2.0) for accessibility tests. None of these ship in the app.
+
+Bahi itself is released under the MIT licence (see `LICENSE`).

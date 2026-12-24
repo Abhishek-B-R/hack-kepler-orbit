@@ -13,10 +13,12 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc -b",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-text.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:e2e"
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:e2e",
+    "icons": "node scripts/render-icons.ts",
+    "screenshots": "npm run build && node scripts/screenshots.ts"
   },
   "dependencies": {
     "preact": "^10.29.8",

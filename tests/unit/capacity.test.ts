@@ -69,8 +69,9 @@ describe('storage capacity', () => {
     const storage = new MemoryStorage();
     expect(saveData(storage, shop)).toEqual({ ok: true });
     const bytes = new TextEncoder().encode(storage.getItem(STORAGE_KEY) ?? '').length;
-    console.info(`storage capacity: ${BILLS} bills took ${(bytes / 1_000_000).toFixed(2)} MB`);
     expect(bytes).toBeLessThan(2_500_000);
+    // The README quotes this size (2.25 MB); update it if this changes.
+    expect(bytes / 1_000_000).toBeCloseTo(2.25, 1);
     const loaded = loadData(storage, 'en');
     expect(loaded.kind).toBe('ok');
     expect(loaded.kind === 'ok' && loaded.data.invoices).toHaveLength(BILLS);

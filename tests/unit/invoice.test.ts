@@ -20,6 +20,7 @@ const item = (quantityMilli: number, unitPricePaise: number, gstRateBp: LineItem
   quantityMilli,
   unitPricePaise,
   gstRateBp,
+  hsn: '',
 });
 
 describe('tax mode', () => {

@@ -32,13 +32,14 @@ export function sampleData(today: IsoDate, language: Language): AppData {
     language: lang,
     createdAt: stamp,
   });
-  const item = (id: string, description: string, qty: number, unit: string, rupees: number, rateBp: LineItem['gstRateBp']): LineItem => ({
+  const item = (id: string, description: string, qty: number, unit: string, rupees: number, rateBp: LineItem['gstRateBp'], hsn: string): LineItem => ({
     id,
     description,
     quantityMilli: qty * 1000,
     unit,
     unitPricePaise: rupees * 100,
     gstRateBp: rateBp,
+    hsn,
   });
   const invoice = (id: string, seq: number, buyer: Customer, issueOffset: number, dueOffset: number, items: LineItem[]): Invoice => ({
     id,
@@ -61,20 +62,20 @@ export function sampleData(today: IsoDate, language: Language): AppData {
   const customers = [ravi, meena, anand];
 
   const overdueLong = invoice('sample-i1', 1, ravi, -40, -25, [
-    item('sample-l1', 'Sona masoori rice', 25, 'kg', 62, 500),
-    item('sample-l2', 'Toor dal', 5, 'kg', 150, 500),
+    item('sample-l1', 'Sona masoori rice', 25, 'kg', 62, 500, '1006'),
+    item('sample-l2', 'Toor dal', 5, 'kg', 150, 500, '0713'),
   ]);
   const overduePartial = invoice('sample-i2', 2, meena, -10, -3, [
-    item('sample-l3', 'Sunflower oil 15 L tin', 2, 'tin', 2100, 500),
-    item('sample-l4', 'Steel storage box', 4, 'pc', 350, 1800),
+    item('sample-l3', 'Sunflower oil 15 L tin', 2, 'tin', 2100, 500, '1512'),
+    item('sample-l4', 'Steel storage box', 4, 'pc', 350, 1800, '7323'),
   ]);
   overduePartial.payments.push({ id: 'sample-p1', date: addDays(today, -2), amountPaise: 200_000, mode: 'upi', note: '' });
-  const dueToday = invoice('sample-i3', 3, meena, -7, 0, [item('sample-l5', 'Sugar', 10, 'kg', 46, 500)]);
+  const dueToday = invoice('sample-i3', 3, meena, -7, 0, [item('sample-l5', 'Sugar', 10, 'kg', 46, 500, '1701')]);
   const upcoming = invoice('sample-i4', 4, anand, -5, 10, [
-    item('sample-l6', 'Basmati rice', 50, 'kg', 95, 500),
-    item('sample-l7', 'Cleaning liquid 5 L', 3, 'can', 480, 1800),
+    item('sample-l6', 'Basmati rice', 50, 'kg', 95, 500, '1006'),
+    item('sample-l7', 'Cleaning liquid 5 L', 3, 'can', 480, 1800, '3402'),
   ]);
-  const paid = invoice('sample-i5', 5, ravi, -1, 14, [item('sample-l8', 'Ragi flour', 5, 'kg', 55, 0)]);
+  const paid = invoice('sample-i5', 5, ravi, -1, 14, [item('sample-l8', 'Ragi flour', 5, 'kg', 55, 0, '1102')]);
   paid.payments.push({ id: 'sample-p2', date: today, amountPaise: 27_500, mode: 'cash', note: '' });
 
   return {

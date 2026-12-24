@@ -41,7 +41,7 @@ describe('reduce', () => {
   });
 
   it('rejects bills above the maximum amount', () => {
-    const huge = invoice({ id: 'i2', number: 'X', items: [{ id: 'l', description: 'x', quantityMilli: 1_000_000_000, unit: '', unitPricePaise: 100_000_000, gstRateBp: 0 }] });
+    const huge = invoice({ id: 'i2', number: 'X', items: [{ id: 'l', description: 'x', quantityMilli: 1_000_000_000, unit: '', unitPricePaise: 100_000_000, gstRateBp: 0, hsn: '' }] });
     expect(reduce(data(), { type: 'saveInvoice', invoice: huge })).toEqual({ ok: false, error: 'tooLarge' });
   });
 

@@ -44,6 +44,9 @@ describe('parseAppData', () => {
     ['a bad seller GSTIN on a bill', { ...data(), invoices: [invoice({ sellerGstin: 'X' })] }, '$.invoices[0].sellerGstin'],
     ['a bad last backup date', { ...data(), lastBackup: '2026-13-01' }, '$.lastBackup'],
     ['a last backup that is not a date', { ...data(), lastBackup: 20261224 }, '$.lastBackup'],
+    ['an HSN code of the wrong length', { ...data(), invoices: [invoice({ items: [{ ...item, hsn: '10063' }] })] }, '$.invoices[0].items[0].hsn'],
+    ['an HSN code with spaces left in', { ...data(), invoices: [invoice({ items: [{ ...item, hsn: '1006 30' }] })] }, '$.invoices[0].items[0].hsn'],
+    ['an HSN code that is not text', { ...data(), invoices: [invoice({ items: [{ ...item, hsn: 1006 as unknown as string }] })] }, '$.invoices[0].items[0].hsn'],
     ['an over long name', { ...data(), customers: [{ ...customer, name: 'x'.repeat(121) }] }, '$.customers[0].name'],
   ])('rejects %s', (_label, value, path) => {
     expect(parseAppData(roundTrip(value))).toEqual({ ok: false, path });
@@ -55,6 +58,15 @@ describe('parseAppData', () => {
     const old = roundTrip(data()) as Record<string, unknown>;
     delete old.lastBackup;
     expect(parseAppData(old)).toEqual({ ok: true, data: data() });
+  });
+
+  it('reads items saved before HSN codes existed as having no code', () => {
+    const old = roundTrip(data({ invoices: [invoice()] })) as { invoices: { items: Record<string, unknown>[] }[] };
+    const first = old.invoices[0]?.items[0];
+    if (!first) throw new Error('fixture has no item');
+    delete first.hsn;
+    const result = parseAppData(old);
+    expect(result.ok && result.data.invoices[0]?.items[0]?.hsn).toBe('');
   });
 
   it('ignores unknown extra fields instead of keeping them', () => {

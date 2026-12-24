@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { addDays, isIsoDate } from '../../domain/dates';
-import { formatRate, GST_RATES_BP, isGstRateBp, stateName, type GstRateBp } from '../../domain/gst';
+import { formatRate, GST_RATES_BP, isGstRateBp, normaliseHsn, stateName, type GstRateBp } from '../../domain/gst';
 import { exceedsMaximum, formatQuantity, invoiceTotals, itemKey, knownItems, lineAmount, MAX_ITEMS, MAX_SUGGESTED_ITEMS, nextInvoiceNumber, parseQuantity, taxBasis, taxMode } from '../../domain/invoice';
 import { paiseToInput, parseRupees } from '../../domain/money';
 import { newId } from '../../domain/ids';
@@ -19,7 +19,8 @@ interface ItemDraft {
   unit: string;
   price: string;
   rateBp: GstRateBp;
-  /** True while unit, rate and GST came from an earlier bill and the user has not changed them. */
+  hsn: string;
+  /** True while unit, rate, GST and HSN came from an earlier bill and the user has not changed them. */
   autoFilled: boolean;
 }
 
@@ -36,7 +37,7 @@ type Errors = Record<string, string>;
 
 function emptyItem(rateBp: GstRateBp): ItemDraft {
   const id = newId();
-  return { key: id, id, description: '', quantity: '1', unit: '', price: '', rateBp, autoFilled: false };
+  return { key: id, id, description: '', quantity: '1', unit: '', price: '', rateBp, hsn: '', autoFilled: false };
 }
 
 function draftFromInvoice(invoice: Invoice): Draft {
@@ -54,12 +55,16 @@ function draftFromInvoice(invoice: Invoice): Draft {
       unit: item.unit,
       price: paiseToInput(item.unitPricePaise),
       rateBp: item.gstRateBp,
+      hsn: item.hsn,
       autoFilled: false,
     })),
   };
 }
 
-/** Parses a row; null when any field is not valid yet. */
+/**
+ * Parses a row; null when a field the amount depends on is not valid yet. An
+ * HSN code still being typed does not hide the amount; saving checks it.
+ */
 function parseItem(item: ItemDraft, registered: boolean): LineItem | null {
   const quantityMilli = parseQuantity(item.quantity);
   const price = parseRupees(item.price);
@@ -71,6 +76,7 @@ function parseItem(item: ItemDraft, registered: boolean): LineItem | null {
     unit: item.unit.trim(),
     unitPricePaise: price.value,
     gstRateBp: registered ? item.rateBp : 0,
+    hsn: registered ? (normaliseHsn(item.hsn) ?? '') : '',
   };
 }
 
@@ -158,7 +164,7 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
   const updateItem = (key: string, patch: Partial<ItemDraft>): void =>
     setDraft((d) => ({ ...d, items: d.items.map((item) => (item.key === key ? { ...item, ...patch } : item)) }));
 
-  // Items from earlier bills: picking one fills in its unit, rate and GST.
+  // Items from earlier bills: picking one fills in its unit, rate, GST and HSN.
   const known = useMemo(() => knownItems(data.invoices), [data.invoices]);
   const knownByKey = useMemo(() => new Map(known.map((k) => [itemKey(k.description), k])), [known]);
   const suggested = useMemo(() => known.slice(0, MAX_SUGGESTED_ITEMS), [known]);
@@ -176,6 +182,7 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
           unit: item.autoFilled || item.unit.trim() === '' ? match.unit : item.unit,
           price: paiseToInput(match.unitPricePaise),
           rateBp: registered && match.gstRateBp !== null ? match.gstRateBp : item.rateBp,
+          hsn: item.autoFilled || item.hsn.trim() === '' ? match.hsn : item.hsn,
           autoFilled: true,
         };
       }),
@@ -206,6 +213,7 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
       if (item.description.trim() === '') errs[`item-${item.key}-desc`] = t.invoices.errors.description;
       if (parseQuantity(item.quantity) === null) errs[`item-${item.key}-qty`] = t.invoices.errors.quantity;
       if (!parseRupees(item.price).ok) errs[`item-${item.key}-price`] = t.invoices.errors.price;
+      if (registered && normaliseHsn(item.hsn) === null) errs[`item-${item.key}-hsn`] = t.invoices.errors.hsn;
       const parsed = parseItem(item, registered);
       if (parsed) items.push(parsed);
     });
@@ -435,6 +443,22 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
                               </option>
                             ))}
                           </select>
+                        )}
+                      </Field>
+                    )}
+                    {registered && (
+                      <Field id={`item-${item.key}-hsn`} label={t.invoices.hsn} error={errors[`item-${item.key}-hsn`]} optional>
+                        {(describedBy, invalid) => (
+                          <input
+                            id={`item-${item.key}-hsn`}
+                            inputMode="numeric"
+                            value={item.hsn}
+                            maxLength={11}
+                            autocomplete="off"
+                            aria-describedby={describedBy}
+                            aria-invalid={invalid}
+                            onInput={(e) => updateItem(item.key, { hsn: e.currentTarget.value, autoFilled: false })}
+                          />
                         )}
                       </Field>
                     )}

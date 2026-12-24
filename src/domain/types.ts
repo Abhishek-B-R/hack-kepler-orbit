@@ -44,6 +44,8 @@ export interface LineItem {
   unit: string;
   unitPricePaise: Paise;
   gstRateBp: GstRateBp;
+  /** HSN or SAC code (4, 6 or 8 digits) for a GST bill, or empty. */
+  hsn: string;
 }
 
 export const PAYMENT_MODES = ['cash', 'upi', 'bank', 'cheque', 'other'] as const;

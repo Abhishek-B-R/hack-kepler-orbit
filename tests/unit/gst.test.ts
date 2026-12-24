@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkGstin, formatRate, gstinCheckChar, isStateCode, STATES } from '../../src/domain/gst';
+import { checkGstin, formatRate, gstinCheckChar, isStateCode, normaliseHsn, STATES } from '../../src/domain/gst';
 
 describe('GSTIN', () => {
   // Widely published sample GSTIN used in GST documentation examples.
@@ -43,5 +43,25 @@ describe('states and rates', () => {
     expect(formatRate(1800)).toBe('18%');
     expect(formatRate(25)).toBe('0.25%');
     expect(formatRate(0)).toBe('0%');
+  });
+});
+
+describe('HSN and SAC codes', () => {
+  it('accepts 4, 6 or 8 digits and removes spaces', () => {
+    expect(normaliseHsn('1006')).toBe('1006');
+    expect(normaliseHsn('0713')).toBe('0713');
+    expect(normaliseHsn('998314')).toBe('998314');
+    expect(normaliseHsn(' 1006 30 20 ')).toBe('10063020');
+  });
+
+  it('treats an empty or blank code as no code', () => {
+    expect(normaliseHsn('')).toBe('');
+    expect(normaliseHsn('   ')).toBe('');
+  });
+
+  it('rejects other lengths, letters and punctuation', () => {
+    for (const bad of ['10', '100', '10063', '1006302', '100630201', 'HSN1006', '1006.30', '१००६', '1006-30']) {
+      expect(normaliseHsn(bad), bad).toBeNull();
+    }
   });
 });

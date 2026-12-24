@@ -22,8 +22,8 @@ The screenshots use the built-in sample data: a made-up shop and made-up custome
 ## What it does
 
 - **To collect**: every unpaid bill in one list, most overdue first, with the total to collect, the overdue amount and what came in this month.
-- **Bills**: GST tax invoices (CGST and SGST within a state, IGST across states, a tax summary by rate) or plain bills for shops that are not registered for GST. Amount in words in the Indian system (lakh, crore), optional rounding to the rupee, bill numbers that restart each financial year (`INV/2026-27/001`).
-- **Repeat items**: an item billed before can be picked from a list while typing; its unit, rate and GST fill in from the latest bill that had it. A rate the user typed is never overwritten.
+- **Bills**: GST tax invoices (CGST and SGST within a state, IGST across states, an optional HSN or SAC code per item, a tax summary by rate and a line for the authorised signatory) or plain bills for shops that are not registered for GST. Amount in words in the Indian system (lakh, crore), optional rounding to the rupee, bill numbers that restart each financial year (`INV/2026-27/001`).
+- **Repeat items**: an item billed before can be picked from a list while typing; its unit, rate, GST and HSN code fill in from the latest bill that had it. A rate the user typed is never overwritten.
 - **UPI QR code** for the balance due on each unpaid bill, when the shop has entered its UPI ID, so the customer can scan and pay.
 - **Payments**: record full or part payments by cash, UPI, bank transfer or cheque. **Payment received** at the top of a bill goes straight to the amount, so there is no scrolling past the bill on a phone. Balances and status update straight away.
 - **Reminders**: a message in the customer's language whose tone follows how late the payment is (before due date, due today, polite overdue, firm after 15 days). Edit the words, then open WhatsApp or SMS with the text filled in, or copy it. Each reminder is noted on the bill.
@@ -37,7 +37,7 @@ All data is saved in the browser's local storage on the device. The app makes no
 
 Because data lives in one browser, the owner should download a backup now and then (Settings, Backup); the app reminds them. When a bill is saved or a backup downloaded, the app also asks the browser to keep its storage (`navigator.storage.persist()`); the browser decides whether to agree. Safari may clear the data of a website that has not been opened for seven days, so on an iPhone the app suggests adding it to the Home Screen.
 
-Browsers limit storage per site (commonly around 5 MB). In a unit test in this repository (`tests/unit/capacity.test.ts`), a shop with 300 customers and 3,000 bills of two items each, half of them part paid, took 2.25 MB. If storage fills up, the app shows a warning and asks for a backup instead of failing silently.
+Browsers limit storage per site (commonly around 5 MB). In a unit test in this repository (`tests/unit/capacity.test.ts`), a shop with 300 customers and 3,000 GST bills of two items each, every item with an HSN code and half the bills part paid, took 2.33 MB. If storage fills up, the app shows a warning and asks for a backup instead of failing silently.
 
 ## Run it locally
 

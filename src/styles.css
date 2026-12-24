@@ -586,11 +586,18 @@ textarea[aria-invalid='true'] {
   }
 
   .item-grid.with-gst {
-    grid-template-columns: 3fr 1fr 1fr 1.4fr 1fr 1.4fr;
+    grid-template-columns: 3fr 1fr 1fr 1.4fr 1fr 1.3fr 1.4fr;
   }
 
   .item-grid > .field:first-child {
     grid-column: auto;
+  }
+
+  /* Labels such as "Unit (optional)" wrap onto two lines in a narrow column.
+     Every label in the row keeps room for two, so the inputs line up. */
+  .item-grid > .field > label,
+  .item-grid > .field > .label-like {
+    min-height: 2.9rem;
   }
 }
 
@@ -997,6 +1004,25 @@ textarea[aria-invalid='true'] {
   padding: 0.5rem;
   background: var(--paper);
   border-radius: 6px;
+}
+
+.doc-sign {
+  margin-top: 1.5rem;
+  text-align: right;
+}
+
+.doc-sign p {
+  margin: 0;
+}
+
+/* Room above the line for a signature or stamp. */
+.doc-sign .doc-sign-line {
+  display: inline-block;
+  min-width: 12rem;
+  margin-top: 2.5rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--ink);
+  font-size: 0.9rem;
 }
 
 .doc-upi {

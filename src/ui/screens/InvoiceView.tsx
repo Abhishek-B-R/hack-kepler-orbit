@@ -125,6 +125,7 @@ function BillDocument({ bill, business }: { bill: BillSummary; business: Busines
   const { t } = useApp();
   const { invoice, customer, totals } = bill;
   const gst = totals.mode !== 'none';
+  const hsnColumn = gst && invoice.items.some((item) => item.hsn !== '');
   const upi = business.upiId !== '' && bill.balance > 0 ? upiPayLink({ upiId: business.upiId, payeeName: business.name, amountPaise: bill.balance, note: `${t.reminderText.invoice} ${invoice.number}` }) : null;
 
   return (
@@ -177,6 +178,11 @@ function BillDocument({ bill, business }: { bill: BillSummary; business: Busines
             <tr>
               <th scope="col">#</th>
               <th scope="col">{t.invoices.description}</th>
+              {hsnColumn && (
+                <th scope="col" class="wide-only">
+                  {t.invoices.hsn}
+                </th>
+              )}
               <th scope="col" class="num wide-only">
                 {t.invoices.quantity}
               </th>
@@ -199,12 +205,18 @@ function BillDocument({ bill, business }: { bill: BillSummary; business: Busines
                 <td>{index + 1}</td>
                 <td>
                   {item.description}
-                  {/* On phones the quantity and rate columns fold into this cell. */}
+                  {/* On phones the HSN, quantity and rate columns fold into this cell. */}
+                  {hsnColumn && item.hsn && (
+                    <span class="narrow-only muted small">
+                      {t.invoices.hsn} {item.hsn}
+                    </span>
+                  )}
                   <span class="narrow-only muted small">
                     {formatQuantity(item.quantityMilli)}
                     {item.unit && ` ${item.unit}`} × <Money paise={item.unitPricePaise} />
                   </span>
                 </td>
+                {hsnColumn && <td class="wide-only">{item.hsn}</td>}
                 <td class="num wide-only">
                   {formatQuantity(item.quantityMilli)}
                   {item.unit && ` ${item.unit}`}
@@ -348,6 +360,11 @@ function BillDocument({ bill, business }: { bill: BillSummary; business: Busines
           )}
         </dl>
       </div>
+
+      <footer class="doc-sign">
+        <p>{t.invoices.forShop(business.name)}</p>
+        <p class="doc-sign-line">{t.invoices.signatory}</p>
+      </footer>
     </article>
   );
 }

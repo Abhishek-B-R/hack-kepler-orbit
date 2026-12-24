@@ -15,10 +15,10 @@ describe('known items', () => {
     expect(knownItems([])).toEqual([]);
   });
 
-  it('keeps the unit, rate and GST from the newest bill for each name', () => {
+  it('keeps the unit, rate, GST and HSN code from the newest bill for each name', () => {
     const older = invoice({ id: 'a', issueDate: '2026-11-01', items: [{ ...item, unitPricePaise: 4500 }] });
-    const newer = invoice({ id: 'b', issueDate: '2026-12-01', items: [{ ...item, description: ' rice ', unitPricePaise: 5200, gstRateBp: 0 }] });
-    expect(knownItems([older, newer])).toEqual([{ description: 'rice', unit: 'kg', unitPricePaise: 5200, gstRateBp: 0 }]);
+    const newer = invoice({ id: 'b', issueDate: '2026-12-01', items: [{ ...item, description: ' rice ', unitPricePaise: 5200, gstRateBp: 0, hsn: '10063020' }] });
+    expect(knownItems([older, newer])).toEqual([{ description: 'rice', unit: 'kg', unitPricePaise: 5200, gstRateBp: 0, hsn: '10063020' }]);
     // Order of the input does not matter.
     expect(knownItems([newer, older])).toEqual(knownItems([older, newer]));
   });

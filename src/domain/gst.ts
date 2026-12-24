@@ -67,6 +67,19 @@ export function formatRate(bp: number): string {
   return `${Number.isInteger(percent) ? percent.toFixed(0) : String(percent)}%`;
 }
 
+const HSN_PATTERN = /^(?:\d{4}|\d{6}|\d{8})$/u;
+
+/**
+ * Normalises an HSN code (goods) or SAC code (services) as printed on a tax
+ * invoice: 4, 6 or 8 digits, spaces removed. Returns an empty string for no
+ * code and null for anything else.
+ */
+export function normaliseHsn(input: string): string | null {
+  const code = input.replace(/\s+/gu, '');
+  if (code === '') return '';
+  return HSN_PATTERN.test(code) ? code : null;
+}
+
 const GSTIN_PATTERN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/u;
 const GSTIN_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 

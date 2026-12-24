@@ -1,6 +1,6 @@
 import { normaliseMobile, normaliseUpiId } from './contact';
 import { isIsoDate } from './dates';
-import { checkGstin, isGstRateBp, isStateCode } from './gst';
+import { checkGstin, isGstRateBp, isStateCode, normaliseHsn } from './gst';
 import { MAX_ITEMS, MAX_QUANTITY_MILLI } from './invoice';
 import { isPaise } from './money';
 import {
@@ -152,7 +152,16 @@ function parseItem(value: unknown, path: string): LineItem {
     unit: str(o, 'unit', path, LIMITS.unit),
     unitPricePaise: check(o.unitPricePaise, isPaise, `${path}.unitPricePaise`),
     gstRateBp: check(o.gstRateBp, isGstRateBp, `${path}.gstRateBp`),
+    hsn: hsn(o, path),
   };
+}
+
+/** Empty or a normalised HSN or SAC code. Missing in data saved before the field existed. */
+function hsn(o: Obj, path: string): string {
+  if (o.hsn === undefined) return '';
+  const value = str(o, 'hsn', path, 8);
+  if (normaliseHsn(value) !== value) throw new InvalidData(`${path}.hsn`);
+  return value;
 }
 
 function parsePayment(value: unknown, path: string): Payment {

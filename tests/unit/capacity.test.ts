@@ -5,7 +5,16 @@ import { parseAppData } from '../../src/domain/validate';
 import { loadData, saveData, STORAGE_KEY, type KeyValueStorage } from '../../src/store/storage';
 import { business, data } from './fixtures';
 
-const ITEMS = ['Rice', 'Toor dal', 'Sugar', 'Sunflower oil', 'Tea powder', 'Wheat flour', 'Salt', 'Biscuits'];
+const ITEMS = [
+  ['Rice', '1006'],
+  ['Toor dal', '0713'],
+  ['Sugar', '1701'],
+  ['Sunflower oil', '1512'],
+  ['Tea powder', '0902'],
+  ['Wheat flour', '1101'],
+  ['Salt', '2501'],
+  ['Biscuits', '1905'],
+] as const;
 const CUSTOMERS = 300;
 const BILLS = 3000;
 
@@ -46,7 +55,8 @@ function busyShop() {
     dueDate: '2026-12-16',
     items: [0, 1].map((k) => ({
       id: newId(),
-      description: ITEMS[(n + k) % ITEMS.length] ?? 'Rice',
+      description: ITEMS[(n + k) % ITEMS.length]?.[0] ?? 'Rice',
+      hsn: ITEMS[(n + k) % ITEMS.length]?.[1] ?? '',
       quantityMilli: 2500,
       unit: 'kg',
       unitPricePaise: 6450,
@@ -63,15 +73,15 @@ function busyShop() {
 }
 
 describe('storage capacity', () => {
-  it('3,000 bills with two items each stay under 2.5 MB and load back intact', () => {
+  it('3,000 bills with two items each, all with HSN codes, stay under 2.5 MB and load back intact', () => {
     const shop = busyShop();
     expect(parseAppData(shop).ok).toBe(true);
     const storage = new MemoryStorage();
     expect(saveData(storage, shop)).toEqual({ ok: true });
     const bytes = new TextEncoder().encode(storage.getItem(STORAGE_KEY) ?? '').length;
     expect(bytes).toBeLessThan(2_500_000);
-    // The README quotes this size (2.25 MB); update it if this changes.
-    expect(bytes / 1_000_000).toBeCloseTo(2.25, 1);
+    // The README quotes this size (2.33 MB); update it if this changes.
+    expect(bytes / 1_000_000).toBeCloseTo(2.33, 2);
     const loaded = loadData(storage, 'en');
     expect(loaded.kind).toBe('ok');
     expect(loaded.kind === 'ok' && loaded.data.invoices).toHaveLength(BILLS);

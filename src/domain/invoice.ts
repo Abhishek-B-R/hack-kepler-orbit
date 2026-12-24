@@ -180,6 +180,8 @@ export interface KnownItem {
   unitPricePaise: Paise;
   /** Null when the latest bill was a plain bill, which records no GST rate. */
   gstRateBp: GstRateBp | null;
+  /** HSN or SAC code from the latest bill, or empty. */
+  hsn: string;
 }
 
 /** Most items shown in the suggestion list, so it stays quick on a phone. Typing any older item still fills it in. */
@@ -192,8 +194,8 @@ export function itemKey(description: string): string {
 
 /**
  * Items sold before, one per name, newest bill first, so a repeat item can be
- * picked instead of typed. Each entry keeps the unit, rate and GST rate from
- * the most recent bill that has it.
+ * picked instead of typed. Each entry keeps the unit, rate, GST rate and HSN
+ * code from the most recent bill that has it.
  */
 export function knownItems(invoices: readonly Pick<Invoice, 'issueDate' | 'updatedAt' | 'taxMode' | 'items'>[], limit = Number.POSITIVE_INFINITY): KnownItem[] {
   const newestFirst = [...invoices].sort((a, b) => (a.issueDate === b.issueDate ? b.updatedAt.localeCompare(a.updatedAt) : b.issueDate.localeCompare(a.issueDate)));
@@ -209,6 +211,7 @@ export function knownItems(invoices: readonly Pick<Invoice, 'issueDate' | 'updat
         unit: item.unit,
         unitPricePaise: item.unitPricePaise,
         gstRateBp: invoice.taxMode === 'none' ? null : item.gstRateBp,
+        hsn: item.hsn,
       });
       if (result.length >= limit) return result;
     }

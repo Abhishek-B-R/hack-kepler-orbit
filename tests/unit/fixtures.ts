@@ -23,7 +23,7 @@ export const customer: Customer = {
   createdAt: '2026-12-01T00:00:00.000Z',
 };
 
-export const item: LineItem = { id: 'l1', description: 'Rice', quantityMilli: 10_000, unit: 'kg', unitPricePaise: 5000, gstRateBp: 500 };
+export const item: LineItem = { id: 'l1', description: 'Rice', quantityMilli: 10_000, unit: 'kg', unitPricePaise: 5000, gstRateBp: 500, hsn: '1006' };
 
 export function invoice(overrides: Partial<Invoice> = {}): Invoice {
   return {

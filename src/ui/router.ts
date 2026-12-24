@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { ID_PATTERN as ID } from '../domain/validate';
 
 export type Route =
   | { name: 'dues' }
@@ -12,8 +13,6 @@ export type Route =
   | { name: 'customer'; id: string }
   | { name: 'settings' }
   | { name: 'notFound' };
-
-const ID = /^[A-Za-z0-9-]{1,64}$/u;
 
 /** Parses "#/bills/abc/edit?x=1" style hashes. Unknown shapes become notFound. */
 export function parseHash(hash: string): Route {

@@ -1,5 +1,6 @@
+import { normaliseMobile, normaliseUpiId } from './contact';
 import { isIsoDate } from './dates';
-import { isGstRateBp, isStateCode } from './gst';
+import { checkGstin, isGstRateBp, isStateCode } from './gst';
 import { MAX_ITEMS, MAX_QUANTITY_MILLI } from './invoice';
 import { isPaise } from './money';
 import {
@@ -36,6 +37,9 @@ export const LIMITS = {
 
 export const PREFIX_PATTERN = /^[A-Za-z0-9-]{1,10}$/u;
 
+/** Record ids: the same characters the router accepts in a link. */
+export const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/u;
+
 class InvalidData extends Error {
   constructor(readonly path: string) {
     super(`invalid data at ${path}`);
@@ -59,6 +63,28 @@ function str(o: Obj, key: string, path: string, max: number, allowEmpty = true):
   const value = o[key];
   if (typeof value !== 'string' || value.length > max || (!allowEmpty && value.trim() === '')) throw new InvalidData(`${path}.${key}`);
   return value;
+}
+
+function id(o: Obj, key: string, path: string): string {
+  const value = o[key];
+  if (typeof value !== 'string' || !ID_PATTERN.test(value)) throw new InvalidData(`${path}.${key}`);
+  return value;
+}
+
+/** Empty, or a mobile number already in the normalised ten digit form. */
+function mobile(o: Obj, key: string, path: string): string {
+  const value = str(o, key, path, 10);
+  if (value !== '' && normaliseMobile(value) !== value) throw new InvalidData(`${path}.${key}`);
+  return value;
+}
+
+/** Empty, or a valid upper case GSTIN; returns its state code when present. */
+function gstin(o: Obj, key: string, path: string): { value: string; stateCode: string | null } {
+  const value = str(o, key, path, 15);
+  if (value === '') return { value, stateCode: null };
+  const result = checkGstin(value);
+  if (!result.ok || result.gstin !== value) throw new InvalidData(`${path}.${key}`);
+  return { value, stateCode: result.stateCode };
 }
 
 function check<T>(value: unknown, guard: (v: unknown) => v is T, path: string): T {
@@ -85,13 +111,18 @@ function parseBusiness(value: unknown, path: string): Business {
   const o = obj(value, path);
   const prefix = str(o, 'invoicePrefix', path, LIMITS.prefix);
   if (!PREFIX_PATTERN.test(prefix)) throw new InvalidData(`${path}.invoicePrefix`);
+  const stateCode = check(o.stateCode, isStateCode, `${path}.stateCode`);
+  const tax = gstin(o, 'gstin', path);
+  if (tax.stateCode !== null && tax.stateCode !== stateCode) throw new InvalidData(`${path}.gstin`);
+  const upiId = str(o, 'upiId', path, 320);
+  if (upiId !== '' && normaliseUpiId(upiId) !== upiId) throw new InvalidData(`${path}.upiId`);
   return {
     name: str(o, 'name', path, LIMITS.name, false),
     address: str(o, 'address', path, LIMITS.address),
-    phone: str(o, 'phone', path, 10),
-    gstin: str(o, 'gstin', path, 15),
-    stateCode: check(o.stateCode, isStateCode, `${path}.stateCode`),
-    upiId: str(o, 'upiId', path, 320),
+    phone: mobile(o, 'phone', path),
+    gstin: tax.value,
+    stateCode,
+    upiId,
     invoicePrefix: prefix,
     paymentTermDays: intInRange(o.paymentTermDays, 0, 365, `${path}.paymentTermDays`),
     roundTotals: bool(o.roundTotals, `${path}.roundTotals`),
@@ -101,11 +132,11 @@ function parseBusiness(value: unknown, path: string): Business {
 function parseCustomer(value: unknown, path: string): Customer {
   const o = obj(value, path);
   return {
-    id: str(o, 'id', path, LIMITS.id, false),
+    id: id(o, 'id', path),
     name: str(o, 'name', path, LIMITS.name, false),
-    phone: str(o, 'phone', path, 10),
+    phone: mobile(o, 'phone', path),
     address: str(o, 'address', path, LIMITS.address),
-    gstin: str(o, 'gstin', path, 15),
+    gstin: gstin(o, 'gstin', path).value,
     stateCode: check(o.stateCode, isStateCode, `${path}.stateCode`),
     language: check(o.language, isLanguage, `${path}.language`),
     createdAt: str(o, 'createdAt', path, 40),
@@ -115,7 +146,7 @@ function parseCustomer(value: unknown, path: string): Customer {
 function parseItem(value: unknown, path: string): LineItem {
   const o = obj(value, path);
   return {
-    id: str(o, 'id', path, LIMITS.id, false),
+    id: id(o, 'id', path),
     description: str(o, 'description', path, LIMITS.description, false),
     quantityMilli: intInRange(o.quantityMilli, 1, MAX_QUANTITY_MILLI, `${path}.quantityMilli`),
     unit: str(o, 'unit', path, LIMITS.unit),
@@ -129,7 +160,7 @@ function parsePayment(value: unknown, path: string): Payment {
   const amount = check(o.amountPaise, isPaise, `${path}.amountPaise`);
   if (amount === 0) throw new InvalidData(`${path}.amountPaise`);
   return {
-    id: str(o, 'id', path, LIMITS.id, false),
+    id: id(o, 'id', path),
     date: check(o.date, isIsoDate, `${path}.date`),
     amountPaise: amount,
     mode: oneOf(o.mode, PAYMENT_MODES, `${path}.mode`),
@@ -140,7 +171,7 @@ function parsePayment(value: unknown, path: string): Payment {
 function parseReminder(value: unknown, path: string): ReminderLog {
   const o = obj(value, path);
   return {
-    id: str(o, 'id', path, LIMITS.id, false),
+    id: id(o, 'id', path),
     date: check(o.date, isIsoDate, `${path}.date`),
     tone: oneOf(o.tone, REMINDER_TONES, `${path}.tone`),
     channel: oneOf(o.channel, REMINDER_CHANNELS, `${path}.channel`),
@@ -156,13 +187,13 @@ function parseInvoice(value: unknown, path: string): Invoice {
   const items = arr(o.items, `${path}.items`, MAX_ITEMS).map((v, i) => parseItem(v, `${path}.items[${i}]`));
   if (items.length === 0) throw new InvalidData(`${path}.items`);
   return {
-    id: str(o, 'id', path, LIMITS.id, false),
+    id: id(o, 'id', path),
     number: str(o, 'number', path, LIMITS.invoiceNumber, false),
-    customerId: str(o, 'customerId', path, LIMITS.id, false),
+    customerId: id(o, 'customerId', path),
     taxMode: oneOf(o.taxMode, TAX_MODES, `${path}.taxMode`),
     placeOfSupply: check(o.placeOfSupply, isStateCode, `${path}.placeOfSupply`),
     roundTotals: bool(o.roundTotals, `${path}.roundTotals`),
-    sellerGstin: str(o, 'sellerGstin', path, 15),
+    sellerGstin: gstin(o, 'sellerGstin', path).value,
     issueDate,
     dueDate,
     items,

@@ -35,6 +35,13 @@ describe('parseAppData', () => {
     ['duplicate bill numbers', { ...data(), invoices: [invoice(), invoice({ id: 'i2' })] }, '$.invoices'],
     ['duplicate ids', { ...data(), invoices: [invoice(), invoice({ number: 'X' })] }, '$.invoices'],
     ['bills without a shop', { ...data(), business: null }, '$.business'],
+    ['an id the router cannot link to', { ...data(), customers: [{ ...customer, id: 'a_b' }], invoices: [invoice({ customerId: 'a_b' })] }, '$.customers[0].id'],
+    ['a mobile number not in ten digit form', { ...data(), customers: [{ ...customer, phone: '+919876543210' }] }, '$.customers[0].phone'],
+    ['a bad customer GSTIN', { ...data(), customers: [{ ...customer, gstin: '27AAPFU0939F1ZW' }] }, '$.customers[0].gstin'],
+    ['a lower case GSTIN', { ...data(), business: { ...data().business, gstin: '27aapfu0939f1zv' } }, '$.business.gstin'],
+    ['a shop GSTIN from another state', { ...data(), business: { ...data().business, stateCode: '29' } }, '$.business.gstin'],
+    ['a malformed UPI ID', { ...data(), business: { ...data().business, upiId: 'pay me@x y' } }, '$.business.upiId'],
+    ['a bad seller GSTIN on a bill', { ...data(), invoices: [invoice({ sellerGstin: 'X' })] }, '$.invoices[0].sellerGstin'],
     ['an over long name', { ...data(), customers: [{ ...customer, name: 'x'.repeat(121) }] }, '$.customers[0].name'],
   ])('rejects %s', (_label, value, path) => {
     expect(parseAppData(roundTrip(value))).toEqual({ ok: false, path });

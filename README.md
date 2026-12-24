@@ -37,7 +37,7 @@ All data is saved in the browser's local storage on the device. The app makes no
 
 Because data lives in one browser, the owner should download a backup now and then (Settings, Backup); the app reminds them. When a bill is saved or a backup downloaded, the app also asks the browser to keep its storage (`navigator.storage.persist()`); the browser decides whether to agree. Safari may clear the data of a website that has not been opened for seven days, so on an iPhone the app suggests adding it to the Home Screen.
 
-Browsers limit storage per site (commonly around 5 MB). In a test in this repository, 3,000 bills with two items each took 1.8 MB. If storage fills up, the app shows a warning and asks for a backup instead of failing silently.
+Browsers limit storage per site (commonly around 5 MB). In a unit test in this repository (`tests/unit/capacity.test.ts`), a shop with 300 customers and 3,000 bills of two items each, half of them part paid, took 2.25 MB. If storage fills up, the app shows a warning and asks for a backup instead of failing silently.
 
 ## Run it locally
 

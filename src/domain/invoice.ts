@@ -1,5 +1,5 @@
 import { daysBetween, financialYear, type IsoDate } from './dates';
-import type { StateCode } from './gst';
+import type { GstRateBp, StateCode } from './gst';
 import { MAX_PAISE, roundDiv, type Paise } from './money';
 import type { Business, Customer, Invoice, LineItem, TaxMode } from './types';
 
@@ -171,4 +171,47 @@ export function formatQuantity(milli: number): string {
   const whole = Math.trunc(milli / 1000);
   const fraction = String(milli % 1000).padStart(3, '0').replace(/0+$/u, '');
   return fraction ? `${whole}.${fraction}` : String(whole);
+}
+
+/** An item the shop has billed before, with the details from its latest bill. */
+export interface KnownItem {
+  description: string;
+  unit: string;
+  unitPricePaise: Paise;
+  /** Null when the latest bill was a plain bill, which records no GST rate. */
+  gstRateBp: GstRateBp | null;
+}
+
+/** Most items offered as suggestions, so the list stays quick on a phone. */
+export const MAX_KNOWN_ITEMS = 300;
+
+/** Compares item names ignoring case and repeated spaces: "Toor  Dal" is "toor dal". */
+export function itemKey(description: string): string {
+  return description.trim().replace(/\s+/gu, ' ').toLocaleLowerCase('en-IN');
+}
+
+/**
+ * Items sold before, one per name, newest bill first, so a repeat item can be
+ * picked instead of typed. Each entry keeps the unit, rate and GST rate from
+ * the most recent bill that has it.
+ */
+export function knownItems(invoices: readonly Pick<Invoice, 'issueDate' | 'updatedAt' | 'taxMode' | 'items'>[], limit = MAX_KNOWN_ITEMS): KnownItem[] {
+  const newestFirst = [...invoices].sort((a, b) => (a.issueDate === b.issueDate ? b.updatedAt.localeCompare(a.updatedAt) : b.issueDate.localeCompare(a.issueDate)));
+  const seen = new Set<string>();
+  const result: KnownItem[] = [];
+  for (const invoice of newestFirst) {
+    for (const item of invoice.items) {
+      const key = itemKey(item.description);
+      if (key === '' || seen.has(key)) continue;
+      seen.add(key);
+      result.push({
+        description: item.description.trim(),
+        unit: item.unit,
+        unitPricePaise: item.unitPricePaise,
+        gstRateBp: invoice.taxMode === 'none' ? null : item.gstRateBp,
+      });
+      if (result.length >= limit) return result;
+    }
+  }
+  return result;
 }

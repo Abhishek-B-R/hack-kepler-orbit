@@ -1,4 +1,4 @@
-import { addCustomer, expect, setUpShop, test } from './fixtures';
+import { addCustomer, expect, loadSample, setUpShop, test } from './fixtures';
 
 const GSTIN = '27AAPFU0939F1ZV';
 
@@ -232,4 +232,71 @@ test('changing a customer state later does not change a saved bill', async ({ pa
   await expect(page.getByRole('article')).toContainText('CGST');
   await expect(page.getByRole('article')).toContainText('Place of supply: Maharashtra (27)');
   await expect(page.getByRole('article')).toContainText('₹118.00');
+});
+
+test('an item billed before fills in its unit, rate and GST, but never a rate the user typed', async ({ page }) => {
+  await loadSample(page);
+  await page.goto('/#/bills/new');
+  await expect(page.getByText('Type or pick an item you have billed before to fill in its unit and rate.')).toBeVisible();
+  await page.getByLabel('Customer').selectOption({ label: 'Meena Traders' });
+
+  const first = page.getByRole('group', { name: 'Item 1' });
+  // Case and extra spaces do not matter.
+  await first.getByLabel('Item', { exact: true }).fill('sugar ');
+  await expect(first.getByLabel('Unit')).toHaveValue('kg');
+  await expect(first.getByLabel('Rate (₹)')).toHaveValue('46');
+  await expect(first.getByLabel('GST')).toHaveValue('500');
+  // A different known item replaces values that were filled in, not typed.
+  await first.getByLabel('Item', { exact: true }).fill('Steel storage box');
+  await expect(first.getByLabel('Unit')).toHaveValue('pc');
+  await expect(first.getByLabel('Rate (₹)')).toHaveValue('350');
+  await expect(first.getByLabel('GST')).toHaveValue('1800');
+  await first.getByLabel('Qty').fill('2');
+
+  await page.getByRole('button', { name: 'Add item' }).click();
+  const second = page.getByRole('group', { name: 'Item 2' });
+  await second.getByLabel('Rate (₹)').fill('40');
+  await second.getByLabel('Item', { exact: true }).fill('Sugar');
+  await expect(second.getByLabel('Rate (₹)')).toHaveValue('40');
+  await expect(second.getByLabel('GST')).toHaveValue('1800');
+
+  // An unknown item leaves the row as it is.
+  await page.getByRole('button', { name: 'Add item' }).click();
+  const third = page.getByRole('group', { name: 'Item 3' });
+  await third.getByLabel('Item', { exact: true }).fill('Jaggery');
+  await expect(third.getByLabel('Rate (₹)')).toHaveValue('');
+  await page.getByRole('button', { name: 'Remove item 3' }).click();
+
+  await page.getByRole('button', { name: 'Save' }).click();
+  // 2 x 350 at 18% plus 1 x 40 at 18%: 740 + 133.20 = 873.20, rounded to the rupee in the sample shop.
+  await expect(page.getByRole('definition').filter({ hasText: '₹873.00' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: /Steel storage box/u })).toBeVisible();
+});
+
+test('a shop with no earlier bills sees no item suggestions', async ({ page }) => {
+  await setUpShop(page);
+  await addCustomer(page, 'Ravi Kumar');
+  await page.goto('/#/bills/new');
+  await expect(page.getByRole('heading', { level: 1, name: 'New bill' })).toBeVisible();
+  await expect(page.getByText('Type or pick an item you have billed before')).toHaveCount(0);
+  await expect(page.getByLabel('Item', { exact: true })).not.toHaveAttribute('list');
+});
+
+test('"Payment received" jumps past the bill to the amount, ready to type over', async ({ page }) => {
+  await loadSample(page);
+  await page.goto('/#/bills/sample-i1');
+  await page.getByRole('button', { name: 'Payment received' }).click();
+  const amount = page.getByLabel('Amount (₹)');
+  await expect(amount).toBeFocused();
+  await expect(amount).toBeInViewport();
+  // The full balance is selected, so typing replaces it.
+  await page.keyboard.type('500');
+  await expect(amount).toHaveValue('500');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Part paid').first()).toBeVisible();
+
+  // A paid bill has nothing to receive.
+  await page.goto('/#/bills/sample-i5');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Payment received' })).toHaveCount(0);
 });

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { addDays, isIsoDate } from '../../domain/dates';
 import { formatRate, GST_RATES_BP, isGstRateBp, stateName, type GstRateBp } from '../../domain/gst';
-import { exceedsMaximum, formatQuantity, invoiceTotals, lineAmount, MAX_ITEMS, nextInvoiceNumber, parseQuantity, taxBasis, taxMode } from '../../domain/invoice';
+import { exceedsMaximum, formatQuantity, invoiceTotals, itemKey, knownItems, lineAmount, MAX_ITEMS, nextInvoiceNumber, parseQuantity, taxBasis, taxMode } from '../../domain/invoice';
 import { paiseToInput, parseRupees } from '../../domain/money';
 import { newId } from '../../domain/ids';
 import type { Business, Invoice, LineItem } from '../../domain/types';
@@ -19,6 +19,8 @@ interface ItemDraft {
   unit: string;
   price: string;
   rateBp: GstRateBp;
+  /** True while unit, rate and GST came from an earlier bill and the user has not changed them. */
+  autoFilled: boolean;
 }
 
 interface Draft {
@@ -34,7 +36,7 @@ type Errors = Record<string, string>;
 
 function emptyItem(rateBp: GstRateBp): ItemDraft {
   const id = newId();
-  return { key: id, id, description: '', quantity: '1', unit: '', price: '', rateBp };
+  return { key: id, id, description: '', quantity: '1', unit: '', price: '', rateBp, autoFilled: false };
 }
 
 function draftFromInvoice(invoice: Invoice): Draft {
@@ -52,6 +54,7 @@ function draftFromInvoice(invoice: Invoice): Draft {
       unit: item.unit,
       price: paiseToInput(item.unitPricePaise),
       rateBp: item.gstRateBp,
+      autoFilled: false,
     })),
   };
 }
@@ -154,6 +157,29 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
   const update = (patch: Partial<Draft>): void => setDraft((d) => ({ ...d, ...patch }));
   const updateItem = (key: string, patch: Partial<ItemDraft>): void =>
     setDraft((d) => ({ ...d, items: d.items.map((item) => (item.key === key ? { ...item, ...patch } : item)) }));
+
+  // Items from earlier bills: picking one fills in its unit, rate and GST.
+  const known = useMemo(() => knownItems(data.invoices), [data.invoices]);
+  const knownByKey = useMemo(() => new Map(known.map((k) => [itemKey(k.description), k])), [known]);
+  const onDescription = (key: string, value: string): void => {
+    const match = knownByKey.get(itemKey(value));
+    setDraft((d) => ({
+      ...d,
+      items: d.items.map((item) => {
+        if (item.key !== key) return item;
+        const next = { ...item, description: value };
+        // Never overwrite a rate the user typed; replace one filled in earlier.
+        if (!match || (!item.autoFilled && item.price.trim() !== '')) return next;
+        return {
+          ...next,
+          unit: item.autoFilled || item.unit.trim() === '' ? match.unit : item.unit,
+          price: paiseToInput(match.unitPricePaise),
+          rateBp: registered && match.gstRateBp !== null ? match.gstRateBp : item.rateBp,
+          autoFilled: true,
+        };
+      }),
+    }));
+  };
 
   const onIssueDate = (value: string): void => {
     const patch: Partial<Draft> = { issueDate: value };
@@ -334,6 +360,18 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
 
       <section class="panel" aria-labelledby="items-heading">
         <h2 id="items-heading">{t.invoices.items}</h2>
+        {known.length > 0 && (
+          <>
+            <p class="hint" id="known-items-hint">
+              {t.invoices.knownItemsHint}
+            </p>
+            <datalist id="known-items">
+              {known.map((k) => (
+                <option key={k.description} value={k.description} />
+              ))}
+            </datalist>
+          </>
+        )}
         {errors['bill-items'] && (
           <p class="error-text" id="bill-items" tabIndex={-1}>
             {errors['bill-items']}
@@ -350,7 +388,17 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
                   <div class={`item-grid${registered ? ' with-gst' : ''}`}>
                     <Field id={`item-${item.key}-desc`} label={t.invoices.description} error={errors[`item-${item.key}-desc`]}>
                       {(describedBy, invalid) => (
-                        <input id={`item-${item.key}-desc`} value={item.description} maxLength={LIMITS.description} aria-describedby={describedBy} aria-invalid={invalid} required onInput={(e) => updateItem(item.key, { description: e.currentTarget.value })} />
+                        <input
+                          id={`item-${item.key}-desc`}
+                          value={item.description}
+                          maxLength={LIMITS.description}
+                          list={known.length > 0 ? 'known-items' : undefined}
+                          autocomplete="off"
+                          aria-describedby={known.length > 0 ? [describedBy, 'known-items-hint'].filter(Boolean).join(' ') : describedBy}
+                          aria-invalid={invalid}
+                          required
+                          onInput={(e) => onDescription(item.key, e.currentTarget.value)}
+                        />
                       )}
                     </Field>
                     <Field id={`item-${item.key}-qty`} label={t.invoices.quantity} error={errors[`item-${item.key}-qty`]}>
@@ -360,12 +408,12 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
                     </Field>
                     <Field id={`item-${item.key}-unit`} label={t.invoices.unit} optional>
                       {(describedBy) => (
-                        <input id={`item-${item.key}-unit`} value={item.unit} maxLength={LIMITS.unit} aria-describedby={describedBy} placeholder="kg" onInput={(e) => updateItem(item.key, { unit: e.currentTarget.value })} />
+                        <input id={`item-${item.key}-unit`} value={item.unit} maxLength={LIMITS.unit} aria-describedby={describedBy} placeholder="kg" onInput={(e) => updateItem(item.key, { unit: e.currentTarget.value, autoFilled: false })} />
                       )}
                     </Field>
                     <Field id={`item-${item.key}-price`} label={t.invoices.unitPrice} error={errors[`item-${item.key}-price`]}>
                       {(describedBy, invalid) => (
-                        <input id={`item-${item.key}-price`} inputMode="decimal" value={item.price} maxLength={16} aria-describedby={describedBy} aria-invalid={invalid} required onInput={(e) => updateItem(item.key, { price: e.currentTarget.value })} />
+                        <input id={`item-${item.key}-price`} inputMode="decimal" value={item.price} maxLength={16} aria-describedby={describedBy} aria-invalid={invalid} required onInput={(e) => updateItem(item.key, { price: e.currentTarget.value, autoFilled: false })} />
                       )}
                     </Field>
                     {registered && (
@@ -377,7 +425,7 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
                             aria-describedby={describedBy}
                             onChange={(e) => {
                               const value = Number(e.currentTarget.value);
-                              if (isGstRateBp(value)) updateItem(item.key, { rateBp: value });
+                              if (isGstRateBp(value)) updateItem(item.key, { rateBp: value, autoFilled: false });
                             }}
                           >
                             {GST_RATES_BP.map((rate) => (

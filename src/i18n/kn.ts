@@ -86,6 +86,7 @@ export const kn: Messages = {
     unitPrice: 'ದರ (₹)',
     gstRate: 'ಜಿಎಸ್‌ಟಿ',
     amount: 'ಮೊತ್ತ',
+    knownItemsHint: 'ಹಿಂದೆ ಬಿಲ್ ಮಾಡಿದ ವಸ್ತುವನ್ನು ಬರೆಯಿರಿ ಅಥವಾ ಆರಿಸಿ, ಅದರ ಘಟಕ ಮತ್ತು ದರ ತಾನಾಗಿ ತುಂಬುತ್ತವೆ.',
     addItem: 'ವಸ್ತು ಸೇರಿಸಿ',
     removeItem: (n: number) => `ವಸ್ತು ${n} ತೆಗೆದುಹಾಕಿ`,
     itemLabel: (n: number) => `ವಸ್ತು ${n}`,
@@ -138,6 +139,7 @@ export const kn: Messages = {
   },
   payment: {
     title: 'ಪಾವತಿ ದಾಖಲಿಸಿ',
+    received: 'ಪಾವತಿ ಬಂದಿದೆ',
     amount: 'ಮೊತ್ತ (₹)',
     date: 'ದಿನಾಂಕ',
     mode: 'ಪಾವತಿ ವಿಧಾನ',

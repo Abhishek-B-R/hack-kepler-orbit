@@ -49,6 +49,11 @@ export function InvoiceView({ id }: { id: string }) {
             {t.dues.remind}
           </ButtonLink>
         )}
+        {bill.status !== 'paid' && (
+          <button type="button" class="button button-secondary" onClick={focusPaymentAmount}>
+            {t.payment.received}
+          </button>
+        )}
         <button type="button" class="button button-secondary" onClick={() => window.print()}>
           {t.invoices.print}
         </button>
@@ -345,6 +350,18 @@ function BillDocument({ bill, business }: { bill: BillSummary; business: Busines
       </div>
     </article>
   );
+}
+
+/**
+ * The payment form sits below the whole bill, far down a phone screen. This
+ * takes the user straight to the amount, selected so a part payment can be
+ * typed over the full balance.
+ */
+function focusPaymentAmount(): void {
+  const input = document.getElementById('pay-amount');
+  if (!(input instanceof HTMLInputElement)) return;
+  input.focus();
+  input.select();
 }
 
 function PaymentForm({ bill }: { bill: BillSummary }) {

@@ -88,6 +88,7 @@ export const en = {
     unitPrice: 'Rate (₹)',
     gstRate: 'GST',
     amount: 'Amount',
+    knownItemsHint: 'Type or pick an item you have billed before to fill in its unit and rate.',
     addItem: 'Add item',
     removeItem: (n: number) => `Remove item ${n}`,
     itemLabel: (n: number) => `Item ${n}`,
@@ -140,6 +141,7 @@ export const en = {
   },
   payment: {
     title: 'Record payment',
+    received: 'Payment received',
     amount: 'Amount (₹)',
     date: 'Date',
     mode: 'Paid by',

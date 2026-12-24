@@ -84,6 +84,7 @@ export const hi: Messages = {
     unitPrice: 'दर (₹)',
     gstRate: 'जीएसटी',
     amount: 'राशि',
+    knownItemsHint: 'पहले बिल किया गया सामान लिखें या चुनें, उसकी इकाई और दर अपने आप भर जाएँगी।',
     addItem: 'सामान जोड़ें',
     removeItem: (n: number) => `सामान ${n} हटाएँ`,
     itemLabel: (n: number) => `सामान ${n}`,
@@ -136,6 +137,7 @@ export const hi: Messages = {
   },
   payment: {
     title: 'भुगतान दर्ज करें',
+    received: 'भुगतान मिला',
     amount: 'राशि (₹)',
     date: 'तारीख',
     mode: 'भुगतान का तरीका',

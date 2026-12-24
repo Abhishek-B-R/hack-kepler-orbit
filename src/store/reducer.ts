@@ -1,3 +1,4 @@
+import type { IsoDate } from '../domain/dates';
 import { exceedsMaximum, paidPaise, taxBasis, totalsFor } from '../domain/invoice';
 import type { AppData, Business, Customer, Invoice, Language, Payment, ReminderLog } from '../domain/types';
 import { emptyData } from '../domain/types';
@@ -13,6 +14,7 @@ export type Action =
   | { type: 'addPayment'; invoiceId: string; payment: Payment }
   | { type: 'removePayment'; invoiceId: string; paymentId: string }
   | { type: 'logReminder'; invoiceId: string; reminder: ReminderLog }
+  | { type: 'markBackedUp'; date: IsoDate }
   | { type: 'replaceAll'; data: AppData }
   | { type: 'deleteAll' };
 
@@ -119,6 +121,9 @@ export function reduce(data: AppData, action: Action): ReduceResult {
         ...invoice,
         reminders: [...invoice.reminders, action.reminder].slice(-LIMITS.reminders),
       }));
+
+    case 'markBackedUp':
+      return ok({ ...data, lastBackup: action.date });
 
     case 'replaceAll':
       return ok(action.data);

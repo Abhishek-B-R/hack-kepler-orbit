@@ -109,8 +109,13 @@ export interface AppData {
   invoices: Invoice[];
   /** True while the made-up sample data is loaded, so the app can label it. */
   sample: boolean;
+  /**
+   * Date of the last backup downloaded or restored on this device, or null if
+   * there has been none. Missing in backups made before this field existed.
+   */
+  lastBackup: IsoDate | null;
 }
 
 export function emptyData(language: Language = 'en'): AppData {
-  return { version: 1, business: null, language, customers: [], invoices: [], sample: false };
+  return { version: 1, business: null, language, customers: [], invoices: [], sample: false, lastBackup: null };
 }

@@ -42,9 +42,19 @@ describe('parseAppData', () => {
     ['a shop GSTIN from another state', { ...data(), business: { ...data().business, stateCode: '29' } }, '$.business.gstin'],
     ['a malformed UPI ID', { ...data(), business: { ...data().business, upiId: 'pay me@x y' } }, '$.business.upiId'],
     ['a bad seller GSTIN on a bill', { ...data(), invoices: [invoice({ sellerGstin: 'X' })] }, '$.invoices[0].sellerGstin'],
+    ['a bad last backup date', { ...data(), lastBackup: '2026-13-01' }, '$.lastBackup'],
+    ['a last backup that is not a date', { ...data(), lastBackup: 20261224 }, '$.lastBackup'],
     ['an over long name', { ...data(), customers: [{ ...customer, name: 'x'.repeat(121) }] }, '$.customers[0].name'],
   ])('rejects %s', (_label, value, path) => {
     expect(parseAppData(roundTrip(value))).toEqual({ ok: false, path });
+  });
+
+  it('reads the last backup date, and treats it as none in backups made before it existed', () => {
+    const withDate = data({ lastBackup: '2026-12-20' });
+    expect(parseAppData(roundTrip(withDate))).toEqual({ ok: true, data: withDate });
+    const old = roundTrip(data()) as Record<string, unknown>;
+    delete old.lastBackup;
+    expect(parseAppData(old)).toEqual({ ok: true, data: data() });
   });
 
   it('ignores unknown extra fields instead of keeping them', () => {

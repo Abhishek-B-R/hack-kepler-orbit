@@ -3,7 +3,8 @@ import { sampleData } from '../../domain/sample';
 import { ButtonLink, DateText, EmptyState, Money, PagedList, PageTitle, StatusChip } from '../components';
 import { useApp } from '../context';
 import { href } from '../router';
-import { collectedInMonth, lastReminder, openBills } from '../selectors';
+import { downloadBackup } from '../backup';
+import { backupNudge, collectedInMonth, lastReminder, openBills } from '../selectors';
 
 export function Dues() {
   const { t, data, today, dispatch } = useApp();
@@ -63,6 +64,8 @@ export function Dues() {
         </div>
       </dl>
 
+      <BackupNudge />
+
       {open.length === 0 ? (
         <EmptyState title={t.dues.emptyTitle} body={t.dues.emptyBody} />
       ) : (
@@ -99,3 +102,20 @@ export function Dues() {
   );
 }
 
+
+function BackupNudge() {
+  const { t, data, today, dispatch } = useApp();
+  const nudge = backupNudge(data, today);
+  if (!nudge) return null;
+  return (
+    <section class="notice no-print" aria-labelledby="backup-nudge-heading">
+      <h2 id="backup-nudge-heading" class="notice-title">
+        {t.dues.backupTitle}
+      </h2>
+      <p>{nudge.kind === 'never' ? t.dues.backupNever : t.dues.backupOld(nudge.days)}</p>
+      <button type="button" class="button button-secondary" onClick={() => downloadBackup(data, today, dispatch)}>
+        {t.settings.exportJson}
+      </button>
+    </section>
+  );
+}

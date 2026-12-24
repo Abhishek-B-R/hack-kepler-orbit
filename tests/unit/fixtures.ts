@@ -50,5 +50,5 @@ export function invoice(overrides: Partial<Invoice> = {}): Invoice {
 export const INVOICE_TOTAL = 52_500;
 
 export function data(overrides: Partial<AppData> = {}): AppData {
-  return { version: 1, business, language: 'en', customers: [customer], invoices: [invoice()], sample: false, ...overrides };
+  return { version: 1, business, language: 'en', customers: [customer], invoices: [invoice()], sample: false, lastBackup: null, ...overrides };
 }

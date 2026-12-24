@@ -239,6 +239,8 @@ export function parseAppData(value: unknown): ParseDataResult {
       customers,
       invoices,
       sample: bool(o.sample, '$.sample'),
+      // Optional so backups made before the field existed still restore.
+      lastBackup: o.lastBackup === undefined || o.lastBackup === null ? null : check(o.lastBackup, isIsoDate, '$.lastBackup'),
     };
     return { ok: true, data };
   } catch (error) {

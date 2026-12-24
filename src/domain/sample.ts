@@ -81,6 +81,7 @@ export function sampleData(today: IsoDate, language: Language): AppData {
     version: 1,
     language,
     sample: true,
+    lastBackup: null,
     business,
     customers,
     invoices: [overdueLong, overduePartial, dueToday, upcoming, paid],

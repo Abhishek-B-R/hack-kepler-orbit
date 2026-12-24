@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { normaliseMobile, normaliseUpiId } from '../../domain/contact';
 import { toCsv } from '../../domain/csv';
+import { formatDate } from '../../domain/dates';
 import { checkGstin, isStateCode, STATES, type StateCode } from '../../domain/gst';
 import { paiseToPlain } from '../../domain/money';
 import { isLanguage, LANGUAGES, type Business } from '../../domain/types';
@@ -8,6 +9,7 @@ import { LIMITS, parseAppData, PREFIX_PATTERN } from '../../domain/validate';
 import { MESSAGES } from '../../i18n';
 import { Field, PageTitle } from '../components';
 import { useApp } from '../context';
+import { downloadBackup } from '../backup';
 import { downloadText } from '../download';
 import { href, navigate } from '../router';
 import { openBills } from '../selectors';
@@ -253,7 +255,8 @@ function BackupSection() {
         return;
       }
       if (!window.confirm(t.settings.importConfirm)) return;
-      const applied = dispatch({ type: 'replaceAll', data: result.data });
+      // The file just restored is itself a backup, so count it as one.
+      const applied = dispatch({ type: 'replaceAll', data: { ...result.data, lastBackup: today } });
       notify(applied.ok ? MESSAGES[result.data.language].settings.imported : t.common.saveFailed, applied.ok ? 'info' : 'error');
     } catch {
       notify(t.settings.importError, 'error');
@@ -267,8 +270,10 @@ function BackupSection() {
     <section class="panel" aria-labelledby="backup-heading">
       <h2 id="backup-heading">{t.settings.backup}</h2>
       <p class="muted">{t.settings.backupIntro}</p>
+      <p class="muted">{data.lastBackup === null ? t.settings.noBackup : t.settings.lastBackup(formatDate(data.lastBackup, t.locale))}</p>
+      <p class="muted">{t.settings.iphoneHint}</p>
       <div class="actions">
-        <button type="button" class="button button-primary" onClick={() => downloadText(`bahi-backup-${today}.json`, JSON.stringify(data, null, 2), 'application/json')}>
+        <button type="button" class="button button-primary" onClick={() => downloadBackup(data, today, dispatch)}>
           {t.settings.exportJson}
         </button>
         <label class={`button button-secondary${busy ? ' is-busy' : ''}`}>

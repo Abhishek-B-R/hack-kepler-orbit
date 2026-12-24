@@ -96,8 +96,16 @@ describe('reduce', () => {
     expect(state.invoices[0]?.reminders[0]?.id).toBe('r5');
   });
 
+  it('records the backup date, and deleting everything forgets it', () => {
+    const backedUp = reduce(data(), { type: 'markBackedUp', date: '2026-12-24' });
+    expect(backedUp.ok && backedUp.data.lastBackup).toBe('2026-12-24');
+    if (!backedUp.ok) return;
+    const cleared = reduce(backedUp.data, { type: 'deleteAll' });
+    expect(cleared.ok && cleared.data.lastBackup).toBeNull();
+  });
+
   it('keeps the language when deleting everything', () => {
     const result = reduce(data({ language: 'kn' }), { type: 'deleteAll' });
-    expect(result).toEqual({ ok: true, data: { version: 1, business: null, language: 'kn', customers: [], invoices: [], sample: false } });
+    expect(result).toEqual({ ok: true, data: { version: 1, business: null, language: 'kn', customers: [], invoices: [], sample: false, lastBackup: null } });
   });
 });

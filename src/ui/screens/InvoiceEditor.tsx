@@ -6,6 +6,7 @@ import { paiseToInput, parseRupees } from '../../domain/money';
 import { newId } from '../../domain/ids';
 import type { Business, Invoice, LineItem } from '../../domain/types';
 import { LIMITS } from '../../domain/validate';
+import { requestPersistentStorage } from '../backup';
 import { ButtonLink, EmptyState, Field, Money, PageTitle } from '../components';
 import { useApp } from '../context';
 import { href, navigate } from '../router';
@@ -231,6 +232,8 @@ function EditorForm({ business, existing, initialCustomerId, today, title }: { b
       requestFocus(null);
       return;
     }
+    // Real bills are worth keeping: ask the browser not to clear them.
+    if (!data.sample) requestPersistentStorage();
     notify(t.invoices.created);
     navigate(href.bill(invoice.id));
   };

@@ -4,6 +4,10 @@ Bahi helps a small shop in India make a bill, see who still owes money, and send
 
 It runs in the browser, works offline after the first visit and keeps all data on the device. There is no account, no server database and no tracking.
 
+**Live app:** https://bahi.abhishekbr.workers.dev (tap Try with sample data)
+
+Built for First Orbit, the Kepler hackathon by AiChargeLabs. I did not receive a Kepler key, so Kepler did not build or touch this code.
+
 | To collect (desktop) | Reminder in Kannada (phone) |
 | --- | --- |
 | ![Dues screen with four unpaid sample bills](docs/screenshots/dues-desktop.png) | ![Kannada payment reminder ready to send](docs/screenshots/reminder-kannada-phone.png) |

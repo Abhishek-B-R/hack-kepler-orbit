@@ -28,8 +28,9 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     // Network first so a new release shows up; the cached shell when offline.
+    // '/' and not '/index.html': the host redirects /index.html to /, and a cached redirect fails a navigation.
     event.respondWith(
-      fetch(request).catch(() => caches.open(CACHE).then((cache) => cache.match('/index.html', { ignoreVary: true })).then((cached) => cached || Response.error())),
+      fetch(request).catch(() => caches.open(CACHE).then((cache) => cache.match('/', { ignoreVary: true })).then((cached) => cached || Response.error())),
     );
     return;
   }
